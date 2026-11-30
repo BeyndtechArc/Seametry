@@ -43,7 +43,12 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico).*)",
+      // JSON endpoints and static assets do not render scripts or need a
+      // nonce. SVG stays here because a mirrored logo is an SVG document
+      // served from this origin, and the policy this proxy sends is the
+      // second guard for anyone who opens one directly rather than through
+      // an img (server/cmd/capture/logos.go).
+      source: "/((?!api(?:/|$)|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|webp|avif|ico|woff|woff2|ttf|otf|css|js|map|webmanifest)$).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

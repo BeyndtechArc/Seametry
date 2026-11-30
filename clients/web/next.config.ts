@@ -1,14 +1,16 @@
 import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
 
-// Security headers, including the Content-Security-Policy, are set in
-// proxy.ts, not here: every route in this app is dynamically rendered (see
-// src/app/page.tsx), so a per-request nonce is available, and setting the
-// same header names in both places would mean two Content-Security-Policy
-// headers on one response, which browsers enforce as their intersection
-// rather than as one overriding the other.
+// Document CSP stays in proxy.ts because its nonce belongs to one request.
+// Static headers apply here so assets and API responses can bypass the proxy.
 const nextConfig: NextConfig = {
   devIndicators: false,
+  async headers() {
+    return [{ source: "/(.*)", headers: [
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+    ] }];
+  },
   // The product moved into the App shell at /app on 30 September 2026. Links
   // already shared keep working. Temporary (307), not permanent: a 308 is
   // cached by browsers for good, and this layout is days old.
