@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PublicKey } from "@solana/web3.js";
 import { allocationIndexes } from "../src/lib/allocation/indexes";
 
@@ -353,6 +353,49 @@ test("the public rail carries reading pages and one way into the app", async ({ 
   await expect(page.getByRole("banner").getByRole("link", { name: "Seametry", exact: true })).toHaveAttribute("href", "/");
   await expect(page.getByRole("banner").getByText("Public", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Use dark mode" })).toBeVisible();
+});
+
+// Every public document answers `private, no-store` with a nonce minted per
+// request, so a prefetched payload can never be served again. A prefetch on the
+// rail is a render whose result is thrown away.
+const speculativeReads = (page: Page) => {
+  const paths: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.has("_rsc")) paths.push(url.pathname);
+  });
+  return paths;
+};
+
+for (const [width, open] of [[1280, false], [360, true]] as const) {
+  test(`the landing page reads no other page at ${width}px`, async ({ page }) => {
+    const speculative = speculativeReads(page);
+    await page.setViewportSize({ width, height: 780 });
+    await page.goto("/");
+    if (open) await page.getByRole("button", { name: "Open navigation" }).click();
+    await page.waitForTimeout(1500);
+    expect(speculative).toEqual([]);
+  });
+}
+
+test("on a docs page the rail reads no page ahead of the choice", async ({ page }) => {
+  // The docs tree prefetches its own pages; that is a separate navigation. This
+  // covers the rail and the mark, which return to the landing page and thesis.
+  const speculative = speculativeReads(page);
+  await page.setViewportSize({ width: 1280, height: 780 });
+  await page.goto("/docs");
+  await page.waitForTimeout(1500);
+  expect(speculative.filter((path) => path === "/" || path === "/thesis")).toEqual([]);
+});
+
+test("a rail link still reads its page when chosen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("navigation", { name: "Mobile primary" }).getByRole("link", { name: "Thesis" }).click();
+  await expect(page).toHaveURL(/\/thesis$/);
+  await page.setViewportSize({ width: 1280, height: 780 });
+  await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Thesis" })).toHaveAttribute("aria-current", "page");
 });
 
 test("every shell and the tab icon draw the house mark from public/logo.svg itself", async ({ page, request }) => {

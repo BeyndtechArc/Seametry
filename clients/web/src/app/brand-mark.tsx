@@ -6,8 +6,10 @@ import styles from "./brand-mark.module.css";
 // It is several colours with its own outline, so it is drawn as an image
 // rather than recoloured by the theme.
 export function BrandMark({ href = "/", compactOnNarrow = false }: { href?: string; compactOnNarrow?: boolean }) {
+  // The mark links to `/` or `/app`, and both answer `private, no-store`, so a
+  // prefetch would render a document that can never be served again.
   return (
-    <Link className={`${styles.brand} ${compactOnNarrow ? styles.compactOnNarrow : ""}`} href={href} aria-label="Seametry">
+    <Link className={`${styles.brand} ${compactOnNarrow ? styles.compactOnNarrow : ""}`} href={href} prefetch={false} aria-label="Seametry">
       {/* eslint-disable-next-line @next/next/no-img-element -- next/image writes an inline style attribute, which this site's CSP (style-src without unsafe-inline) refuses; an SVG needs none of its optimisation. */}
       <img className={styles.mark} src="/logo.svg" width={229} height={232} alt="" />
       <span className={styles.words}>

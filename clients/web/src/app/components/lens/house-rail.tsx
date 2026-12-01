@@ -15,6 +15,10 @@ const primaryLinks: Array<{ id: PublicDestination; label: string; href: string }
   { id: "thesis", label: "Thesis", href: "/thesis" },
 ];
 
+// Every public route answers `private, no-store` with a nonce minted per
+// request, so a prefetched payload is never reused. A prefetch here would buy
+// a render and throw it away, so the rail reads a page only when it is chosen.
+
 export function HouseRail({ current }: { current?: PublicDestination }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,7 +48,7 @@ export function HouseRail({ current }: { current?: PublicDestination }) {
         <BrandMark compactOnNarrow />
         <nav className={styles.primaryNav} aria-label="Primary">
           {primaryLinks.map((link) => (
-            <Link key={link.id} href={link.href} aria-current={current === link.id ? "page" : undefined}>
+            <Link key={link.id} href={link.href} prefetch={false} aria-current={current === link.id ? "page" : undefined}>
               <span>{link.label}</span>
             </Link>
           ))}
@@ -56,7 +60,7 @@ export function HouseRail({ current }: { current?: PublicDestination }) {
         {menuOpen ? (
           <nav id="public-mobile-navigation" className={styles.mobileRegister} aria-label="Mobile primary">
             {primaryLinks.map((link, index) => (
-              <Link key={link.id} href={link.href} aria-current={current === link.id ? "page" : undefined} onClick={() => setMenuOpen(false)}>
+              <Link key={link.id} href={link.href} prefetch={false} aria-current={current === link.id ? "page" : undefined} onClick={() => setMenuOpen(false)}>
                 <small>0{index + 1}</small>
                 <span>{link.label}</span>
               </Link>
