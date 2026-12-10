@@ -7,6 +7,7 @@ import { Field } from "@seametry/ui";
 import { formatAmount } from "@/lib/amount";
 import { FUND_SOURCES } from "@/lib/chains/registry";
 import { arrivalTarget, type ArrivalAsset } from "@/lib/fund/arrival";
+import { formatPercentHundredths, type FundingCost } from "@/lib/fund/cost";
 import { vendorCheckDue } from "@/lib/fund/state";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
@@ -36,6 +37,7 @@ type FundQuote = {
   adapter: string;
   estimatedTimeSec?: number;
   feeBps: number;
+  cost?: FundingCost;
   spender: string;
   call: { to: string; value: string; data: string };
   bridgeScan?: string;
@@ -62,6 +64,16 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 const sources = FUND_SOURCES.flatMap((chain) => chain.tokens.map((token) => ({ chain, token, key: `${chain.key}:${token.address}` })));
+
+/**
+ * One line for every cost of the funding: Delora's fee, the bridge's costs and
+ * Seametry's funding fee, as the value sent minus the value expected to arrive.
+ */
+function feesLine(cost: FundingCost | undefined): string {
+  if (!cost || cost.basis === "unknown") return "Not stated in this quote";
+  const amount = `${formatAmount(cost.atoms, cost.scale)} ${cost.symbol}`;
+  return cost.percentHundredths === undefined ? amount : `${amount} (${formatPercentHundredths(cost.percentHundredths)})`;
+}
 
 function stateWords(state: string): string {
   switch (state) {
@@ -308,7 +320,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
                 <dt>You send</dt><dd>{formatAmount(stage.quote.amount, stage.quote.source.token.decimals)} {stage.quote.source.token.symbol} on {stage.quote.source.name}</dd>
                 <dt>Arrives, at least</dt><dd>{formatAmount(stage.quote.minOut, stage.quote.dest.decimals)} {stage.quote.dest.symbol}</dd>
                 <dt>Expected</dt><dd>{formatAmount(stage.quote.expectedOut, stage.quote.dest.decimals)} {stage.quote.dest.symbol}</dd>
-                <dt>Seametry funding fee</dt><dd>{formatAmount(String(stage.quote.feeBps), 2)}%</dd>
+                <dt>Fees</dt><dd>{feesLine(stage.quote.cost)}</dd>
                 <dt>Route</dt><dd>{stage.quote.adapter}{stage.quote.estimatedTimeSec ? `, about ${Math.max(1, Math.round(stage.quote.estimatedTimeSec / 60))} min` : ""}</dd>
                 <dt>Contract</dt><dd><Id value={stage.quote.spender} label="Delora contract address" /></dd>
               </dl>

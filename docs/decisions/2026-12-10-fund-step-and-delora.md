@@ -116,3 +116,33 @@ has every variable the Fund step needs, the same check that makes
 The funnel records `fund_opened` for both ways in. The funnel schema has no
 field for where a step was opened (its `raw_kind` is only for unrecognised
 kinds), so standalone and shortfall openings are not told apart yet.
+
+## One Fees line on the Fund quote, 10 December 2026
+
+The quote showed "Seametry funding fee 0.05%" as its own row, beside a note
+that Delora's fee and the bridge's costs sit in the difference between what is
+sent and what arrives. The row is now one "Fees" line with that whole
+difference, as an amount in a stablecoin and a percentage of what is sent.
+The fee configuration and what is recorded are unchanged: 5 bps is still sent
+to Delora and recorded on the funding.
+
+How the line is computed (`clients/web/src/lib/fund/cost.ts`, bigint only):
+
+- USDC to USDC, the same stablecoin on both sides: what is sent minus the
+  expected output, in atoms. The captured Base quote for 25 USDC sent and
+  24.876481 USDC expected gives 0.123519 USDC, 0.49%.
+- USDT to USDC, or USDC to SOL: both sides are valued in USD with the
+  `usd.originCurrency.priceUSD` and `usd.destinationCurrency.priceUSD` Delora
+  returns, and the difference is converted into the settlement stablecoin at
+  that token's price: the destination USDC, or for a SOL funding the USDC
+  sent. The captured Base USDT quote gives 0.149205 USDC, 0.60%; the captured
+  Base USDC to SOL quote gives 0.013148 USDC, 0.66%.
+- Different tokens with no USD prices: the fee lines in Delora's `fees.breakdown`
+  that it counts in its total (`includedInTotal` not false) are summed in USD.
+  With no settlement price either, one USD is taken as one stablecoin. Without
+  the sent token's price no percentage is shown. This misses anything Delora
+  does not list, so it can understate the cost.
+- Nothing usable: the line reads "Not stated in this quote" rather than a guess.
+
+Rounding is half up, for the amount to the token's atoms and the percentage
+to two decimals. An output worth more than the input reads as no cost.

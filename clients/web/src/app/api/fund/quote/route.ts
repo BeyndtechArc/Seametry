@@ -7,6 +7,7 @@ import { countryGate, SIGNING_WINDOW_MS, SLIPPAGE_BPS } from "@/lib/allocation/r
 import { formatAmount } from "@/lib/amount";
 import { SOLANA_DEST, fundSource, pinProblems } from "@/lib/chains/registry";
 import { calldataDigest, signFundApproval, type FundTerms } from "@/lib/fund/approval";
+import { totalFundingCost } from "@/lib/fund/cost";
 import { fundConfig } from "@/lib/fund/config";
 import { deloraChains, deloraQuote } from "@/lib/fund/delora";
 import { destinationAtoms } from "@/lib/fund/destination";
@@ -121,6 +122,8 @@ export async function POST(request: NextRequest) {
     adapter: quote.adapter,
     estimatedTimeSec: quote.estimatedTimeSec,
     feeBps: config.feeBps,
+    // Display only: the one Fees line. The recorded integrator fee stays feeBps.
+    cost: totalFundingCost({ sent: terms.amount, source: { symbol: token.symbol, decimals: token.decimals }, dest: { symbol: dest.symbol, decimals: dest.decimals }, quote: quote as unknown as Record<string, unknown> }),
     spender: chain.diamond,
     call: quote.calldata,
     bridgeScan: quote.bridgeScan?.urlTemplate,

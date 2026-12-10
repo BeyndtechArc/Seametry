@@ -8,6 +8,7 @@ import { fundingState, vendorCheckDue } from "../src/lib/fund/state";
 import { encodeAllowance, encodeApprove, hexQuantity } from "../src/lib/fund/evm";
 import { feeBpsOf } from "../src/lib/fund/fee";
 import { arrivalTarget } from "../src/lib/fund/arrival";
+import { formatPercentHundredths, totalFundingCost } from "../src/lib/fund/cost";
 
 // Pure rules only: no build, no wallet, no network. Every quote here is a
 // real Delora response captured from the public API with no key
@@ -256,4 +257,68 @@ test("a typed amount to arrive becomes atoms of the asset's scale, and what is n
   expect(arrivalTarget("0", "SOL")).toEqual({ refused: "The amount to arrive must be more than zero." });
   expect(arrivalTarget("abc", "USDC")).toHaveProperty("refused");
   expect(arrivalTarget("0.0000001", "USDC")).toEqual({ refused: 'This asset carries 6 decimal places; "0.0000001" has 7.' });
+});
+
+const capturedBody = (name: string) => captured(name).body as Record<string, unknown>;
+const capturedSent = (name: string) => new URL((captured(name) as { request: string }).request).searchParams.get("amount")!;
+
+test("USDC to USDC: the Fees line is what is sent minus the expected output, in USDC, as a percentage of what is sent", () => {
+  // Captured Base quote: 25 USDC sent, 24.876481 USDC expected.
+  expect(totalFundingCost({
+    sent: capturedSent("base-usdc-to-solana-usdc"), source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "USDC", decimals: 6 },
+    quote: capturedBody("base-usdc-to-solana-usdc"),
+  })).toEqual({ basis: "difference", atoms: "123519", scale: 6, symbol: "USDC", percentHundredths: "49" });
+});
+
+test("USDT to USDC: both sides are valued with Delora's USD prices and the cost is shown in USDC", () => {
+  // 25 USDT at 0.9996899531043734 is 24.992248827609335 USD; 24.845981 USDC at
+  // 0.9998824762677729 is 24.843061325420333 USD; the difference, 0.149187502189002 USD,
+  // is 0.149205 USDC at the destination price.
+  expect(totalFundingCost({
+    sent: capturedSent("base-usdt-to-solana-usdc"), source: { symbol: "USDT", decimals: 6 }, dest: { symbol: "USDC", decimals: 6 },
+    quote: capturedBody("base-usdt-to-solana-usdc"),
+  })).toEqual({ basis: "usd", atoms: "149205", scale: 6, symbol: "USDC", percentHundredths: "60" });
+});
+
+test("USDC to SOL for fees: the cost is valued in USD and shown in the USDC sent", () => {
+  // 2 USDC at 0.9998798271999999 is 1.9997596543999998 USD; 0.033102886 SOL at
+  // 60.01330095871799 is 1.9866134591365685 USD; the difference is 0.0131461952634313 USD,
+  // 0.013148 USDC at the source price, 0.6574% of the input.
+  expect(totalFundingCost({
+    sent: capturedSent("base-usdc-to-solana-sol"), source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "SOL", decimals: 9 },
+    quote: capturedBody("base-usdc-to-solana-sol"),
+  })).toEqual({ basis: "usd", atoms: "13148", scale: 6, symbol: "USDC", percentHundredths: "66" });
+});
+
+test("different tokens with no USD prices: the fee lines Delora counts in its total are summed in USD", () => {
+  // Ethereum capture without its usd block: gas 0.042773 + relayer 0.083432 = 0.126205 USD,
+  // Delora's own totalUsd; relayerGas and relayerService are marked not included.
+  const quote = { ...capturedBody("ethereum-usdc-to-solana-usdc") };
+  delete quote.usd;
+  expect(totalFundingCost({ sent: "25000000", source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "SOL", decimals: 9 }, quote }))
+    .toEqual({ basis: "fee-lines", atoms: "126205", scale: 6, symbol: "USDC", percentHundredths: undefined });
+});
+
+test("no USD prices and no fee lines leaves the Fees line unstated rather than guessed", () => {
+  const quote = { ...capturedBody("base-usdc-to-solana-sol") };
+  delete quote.usd;
+  expect(totalFundingCost({ sent: "2000000", source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "SOL", decimals: 9 }, quote }))
+    .toEqual({ basis: "unknown" });
+});
+
+test("rounding is half up for the amount and the percentage, and an output worth more than the input reads as no cost", () => {
+  // 1 USDC sent, expected 0.999995 USDC: 5 atoms, 0.0005%, which rounds to 0.00%.
+  expect(totalFundingCost({ sent: "1000000", source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "USDC", decimals: 6 }, quote: { outputAmount: "999995" } }))
+    .toEqual({ basis: "difference", atoms: "5", scale: 6, symbol: "USDC", percentHundredths: "0" });
+  // 0.005% rounds half up to 0.01%.
+  expect(totalFundingCost({ sent: "1000000", source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "USDC", decimals: 6 }, quote: { outputAmount: "999950" } }))
+    .toMatchObject({ percentHundredths: "1" });
+  expect(totalFundingCost({ sent: "1000000", source: { symbol: "USDC", decimals: 6 }, dest: { symbol: "USDC", decimals: 6 }, quote: { outputAmount: "1000010" } }))
+    .toEqual({ basis: "difference", atoms: "0", scale: 6, symbol: "USDC", percentHundredths: "0" });
+});
+
+test("the percentage is written with two decimals from hundredths, without floats", () => {
+  expect(formatPercentHundredths("0")).toBe("0.00%");
+  expect(formatPercentHundredths("49")).toBe("0.49%");
+  expect(formatPercentHundredths("1234")).toBe("12.34%");
 });

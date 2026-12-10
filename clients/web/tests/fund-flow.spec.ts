@@ -40,6 +40,11 @@ test("a quote covers the shortfall, comes back signed, is recorded, and never ca
   expect(quote.spender).toBe("0x12B797D9d7947c4cb97e87178182835e31530597");
   expect(quote.call.to).toBe(quote.spender);
   expect(quote.feeBps).toBe(5);
+  // The Fees line comes from Delora's captured Base quote, scaled by the fixture
+  // with the amount: what is sent minus the expected output, in USDC.
+  const sent = BigInt(quote.amount);
+  const cost = sent - BigInt(quote.expectedOut);
+  expect(quote.cost).toEqual({ basis: "difference", atoms: cost.toString(), scale: 6, symbol: "USDC", percentHundredths: ((2n * cost * 10_000n + sent) / (2n * sent)).toString() });
 
   const asked = (await (await request.get(`${FIXTURE}/fixture/delora-requests`)).json()) as { path: string; query: Record<string, string>; apiKey: string | null }[];
   const mine = asked.filter((entry) => entry.path === "/delora/v1/quotes" && entry.query.receiverAddress === wallet);
@@ -199,6 +204,8 @@ const fixtureQuote = {
   adapter: "RELAY",
   estimatedTimeSec: 30,
   feeBps: 5,
+  // 4.040000 USDC sent minus 4.020000 expected: 0.020000 USDC, 0.495% rounded half up.
+  cost: { basis: "difference", atoms: "20000", scale: 6, symbol: "USDC", percentHundredths: "50" },
   spender: "0x12B797D9d7947c4cb97e87178182835e31530597",
   call: { to: "0x12B797D9d7947c4cb97e87178182835e31530597", value: "0x00", data: "0xa3443faa00" },
   bridgeScan: "https://www.relay.link/transaction/{txHash}",
@@ -238,7 +245,8 @@ test("the shortfall dialog funds from an EVM wallet, then buys again once the fu
   expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "4000000" });
   await expect(dialog).toContainText("4.040000 USDC on Base");
   await expect(dialog).toContainText("4.000000 USDC");
-  await expect(dialog).toContainText("0.05%");
+  await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.020000 USDC (0.50%)");
+  await expect(dialog.locator("dt", { hasText: "Seametry funding fee" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
   expect(submitted).toEqual({ approval: fixtureQuote.approval, txHash: "0x" + "22".repeat(32) });
@@ -294,7 +302,9 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
     return route.fulfill({ status: 204 });
   });
   let asked: Record<string, unknown> | undefined;
-  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: { ...fixtureQuote, minOut: "24900000", expectedOut: "24950000", amount: "25100000" } }); });
+  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: { ...fixtureQuote, minOut: "24900000", expectedOut: "24950000", amount: "25100000",
+      // 25.100000 sent minus 24.950000 expected: 0.150000 USDC, 0.5976% rounded half up.
+      cost: { basis: "difference", atoms: "150000", scale: 6, symbol: "USDC", percentHundredths: "60" } } }); });
   await page.route("**/api/fund/submitted", (route) => route.fulfill({ json: { recorded: true } }));
   await page.route("**/api/fund/status", (route) => route.fulfill({ json: { state: "arrived", arrived: "25000000", balance: "25.000000" } }));
   await page.clock.install();
@@ -317,6 +327,7 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "25000000" });
   await expect(dialog).toContainText("24.900000 USDC");
+  await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.150000 USDC (0.60%)");
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
   await page.clock.runFor(16_000);

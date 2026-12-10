@@ -62,7 +62,13 @@ export async function deloraQuote(config: FundConfig, request: QuoteRequest): Pr
       const { code, message } = (body ?? {}) as { code?: string; message?: string };
       return { refused: status === 422 ? "No route can fund this from that chain and token right now. Try another source or a different amount." : `Delora answered ${status} ${code ?? ""}: ${message ?? "no message"}` };
     }
-    return parseQuote(body);
+    const parsed = parseQuote(body);
+    // The USD prices and fee lines are only for the Fees line, so they are
+    // carried unparsed; totalFundingCost reads them and treats a missing or
+    // odd value as absent.
+    if ("refused" in parsed) return parsed;
+    const raw = body as Record<string, unknown>;
+    return { ...parsed, usd: raw.usd, fees: raw.fees };
   } catch (error) {
     return { refused: `Delora could not be reached: ${error instanceof Error ? error.message : String(error)}` };
   }

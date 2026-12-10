@@ -26,6 +26,9 @@ export type DeloraQuote = {
   approvalAddress: string;
   warnings: DeloraWarning[];
   bridgeScan?: { urlTemplate?: string };
+  /** Delora's USD prices and fee lines, kept as sent, read only for the Fees line (fund/cost.ts). */
+  usd?: unknown;
+  fees?: unknown;
 };
 
 export type QuoteAsk = {
