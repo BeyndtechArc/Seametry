@@ -10,7 +10,8 @@ wallet (USDC on Base, Ethereum, Arbitrum, Optimism or Polygon, or USDT on
 Base), and
 Delora bridges it into the connected Solana wallet. Seametry calls Delora's
 API from its own server and shows its own screens. It launches with a
-Seametry funding fee of 0.05% of the amount sent.
+Seametry funding fee of 0.05% of the amount sent, later raised to 0.1% (see
+the last section).
 
 ## In plain words
 
@@ -146,3 +147,26 @@ How the line is computed (`clients/web/src/lib/fund/cost.ts`, bigint only):
 
 Rounding is half up, for the amount to the token's atoms and the percentage
 to two decimals. An output worth more than the input reads as no cost.
+
+## Funding fee default raised to 0.1%, 10 December 2026
+
+The default Seametry funding fee is now 0.1% (`DELORA_FUNDING_FEE` default
+`0.001`, recorded as `integrator_fee_bps` 10). Storm chose it after asking what
+others charge (see the pull
+request and the fee comparison of that date). `DELORA_FUNDING_FEE=0.0005`
+brings back 0.05%.
+
+Delora's quote reference says the integrator `fee` "Must be between `0` and
+`0.1` inclusive" and "can be provided only with `integrator`"
+(https://docs.delora.build/api-reference/endpoint/get-a-quote-for-a-token-transfer,
+read 10 December 2026). A public quote on the same day with `fee=0.001` and an
+unregistered integrator string was accepted; `fee=0.11` was refused with
+"fee must not be greater than 0.1". So 0.001 is within Delora's range.
+
+Delora's own fee is separate. The quote reference says `amount` is "what the
+user sends ... before Delora and integrator fees", and the API key is an
+"Optional API key for higher rate limits and fee rules". Public quotes with no
+key, on 10 December 2026, showed 25 USDC asked and `inputAmount` 24.962500, a
+0.15% reduction. Whether a key-tied 0.05% replaces that, and whether our own
+integrator fee sits on top of it, cannot be checked without the key, and no
+key is used here. **[Ask Delora]**

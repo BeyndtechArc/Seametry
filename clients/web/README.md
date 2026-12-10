@@ -239,8 +239,8 @@ the rest of the Allocation is unchanged.
 - `DELORA_INTEGRATOR`: the integrator name registered with Delora, which is
   what its fee wallet is keyed to.
 - `DELORA_FUNDING_FEE`: optional. Seametry's fee on a funding as a fraction of
-  the amount sent, in whole basis points. Unset means `0.0005` (0.05%, the
-  launch fee). `0.001` makes it 0.1%; `0` sends no fee. Above `0.01` is
+  the amount sent, in whole basis points. Unset means `0.001` (0.1%, the
+  default). `0.0005` makes it 0.05%; `0` sends no fee. Above `0.01` is
   refused. If Delora has no fee wallet for the integrator it skips the fee and
   says so; the quote is still offered and the skip is alerted.
 - `FUNDING_MAX_ATOMS`: the most one funding may send, in atoms of a 6-decimal

@@ -7,7 +7,7 @@ export type FundConfig = {
   integrator: string;
   /** Delora's API origin. DELORA_API_URL replaces it only for the offline test fixture. */
   apiUrl: string;
-  /** The Seametry funding fee as Delora takes it, a fraction such as 0.0005. */
+  /** The Seametry funding fee as Delora takes it, a fraction such as 0.001. */
   fee: string;
   feeBps: number;
   approvalSecret: string;

@@ -240,8 +240,10 @@ test("approve and allowance are encoded as the ERC-20 ABI lays them out", () => 
   expect(hexQuantity(8453)).toBe("0x2105");
 });
 
-test("the funding fee is read as whole basis points, 0.05% by default, and refuses what is not", () => {
-  expect(feeBpsOf(undefined)).toEqual({ fee: "0.0005", bps: 5 });
+test("the funding fee is read as whole basis points, 0.1% by default, and refuses what is not", () => {
+  expect(feeBpsOf(undefined)).toEqual({ fee: "0.001", bps: 10 });
+  expect(feeBpsOf("")).toEqual({ fee: "0.001", bps: 10 });
+  expect(feeBpsOf("0.0005")).toEqual({ fee: "0.0005", bps: 5 });
   expect(feeBpsOf("0.001")).toEqual({ fee: "0.001", bps: 10 });
   expect(feeBpsOf("0")).toEqual({ fee: "0", bps: 0 });
   expect(feeBpsOf("0.00055")).toHaveProperty("refused");

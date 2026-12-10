@@ -39,7 +39,7 @@ test("a quote covers the shortfall, comes back signed, is recorded, and never ca
   expect(BigInt(quote.minOut)).toBeGreaterThanOrEqual(25_000_000n);
   expect(quote.spender).toBe("0x12B797D9d7947c4cb97e87178182835e31530597");
   expect(quote.call.to).toBe(quote.spender);
-  expect(quote.feeBps).toBe(5);
+  expect(quote.feeBps).toBe(10);
   // The Fees line comes from Delora's captured Base quote, scaled by the fixture
   // with the amount: what is sent minus the expected output, in USDC.
   const sent = BigInt(quote.amount);
@@ -51,7 +51,7 @@ test("a quote covers the shortfall, comes back signed, is recorded, and never ca
   expect(mine.length).toBeGreaterThanOrEqual(2);
   for (const entry of mine) {
     expect(entry.apiKey).toBe("fixture-delora-key-not-real");
-    expect(entry.query).toMatchObject({ integrator: "seametry-fixture", fee: "0.0005", slippage: "0.005", destinationChainId: "1000000001" });
+    expect(entry.query).toMatchObject({ integrator: "seametry-fixture", fee: "0.001", slippage: "0.005", destinationChainId: "1000000001" });
   }
   expect(mine.at(-1)!.query.amount).toBe(quote.amount);
 
@@ -61,7 +61,7 @@ test("a quote covers the shortfall, comes back signed, is recorded, and never ca
   expect(report.body).toMatchObject({
     id: quote.fundingId, purpose: "settlement", source_family: "evm", source_chain: "base", dest_chain: "solana",
     in: { atoms: quote.amount, scale: 6 }, min_out: { atoms: quote.minOut, scale: 6 }, baseline: { atoms: "1000000", scale: 6 },
-    adapter: "RELAY", integrator_fee_bps: 5, quote_warnings: [], deployment: "development",
+    adapter: "RELAY", integrator_fee_bps: 10, quote_warnings: [], deployment: "development",
   });
 });
 
