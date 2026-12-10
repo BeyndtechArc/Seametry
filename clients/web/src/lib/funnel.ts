@@ -8,7 +8,12 @@ export type FunnelKind =
   | "signature_requested"
   | "signature_declined"
   | "signature_failed"
-  | "sheet_abandoned";
+  | "sheet_abandoned"
+  | "fund_opened"
+  | "fund_quote_shown"
+  | "fund_signature_requested"
+  | "fund_signature_declined"
+  | "fund_sent";
 
 export function funnel(kind: FunnelKind, detail: { wallet?: string; quoteId?: string } = {}) {
   const body = JSON.stringify({ events: [{ kind, ...detail }] });

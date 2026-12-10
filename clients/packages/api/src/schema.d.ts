@@ -521,6 +521,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/activity/fundings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * One Fund step quote, the cross-chain transfer Seametry offered to fund a wallet before a purchase.
+         * @description Idempotent on the funding id: a retried report changes nothing. The destination wallet is created by its first report, without deciding its first-touch source, which only a purchase quote decides. Every amount is what the Delora quote stated, not what arrived.
+         */
+        post: operations["recordActivityFunding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/activity/fundings/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The source transaction hash the holder's own wallet sent for a recorded funding.
+         * @description The first hash for a funding is kept and a repeat of it changes nothing. A funding id no report recorded answers 404. Seametry never sends this transaction; the hash is the browser's report of what its wallet sent.
+         */
+        post: operations["recordActivityFundingSubmission"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/activity/fundings/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What the web route read about a sent funding, from Delora's tracker and from the destination chain.
+         * @description vendor_status is Delora's word, kept as it came and never taken as the outcome. arrived is a destination-chain reading, the rise in the wallet's balance of the destination token since the quote, and only it settles a funding as arrived.
+         */
+        post: operations["recordActivityFundingObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/feedback": {
         parameters: {
             query?: never;
@@ -934,6 +994,59 @@ export interface components {
             result: "sent" | "refused_not_sent" | "uncertain";
             /** @description The refusal sentence the holder saw, when the leg was not plainly sent. */
             text?: string;
+        };
+        ActivityFunding: {
+            /** Format: uuid */
+            id: string;
+            /** @description The base58 Solana wallet the funding is sent to, the one connected when it was quoted. */
+            destination_wallet: string;
+            /**
+             * @description settlement funds the asset a purchase spends; gas funds the native token its network fees are paid in.
+             * @enum {string}
+             */
+            purpose: "settlement" | "gas";
+            /** @enum {string} */
+            source_family: "evm" | "svm";
+            /** @description Seametry's key for the chain the holder pays from, as clients/web/src/lib/chains/registry.ts names it. */
+            source_chain: string;
+            source_address: string;
+            source_token: string;
+            dest_chain: string;
+            dest_token: string;
+            in: components["schemas"]["Amount"];
+            quoted_out: components["schemas"]["Amount"];
+            min_out: components["schemas"]["Amount"];
+            /** @description The wallet's balance of the destination token when the funding was quoted, read from the destination chain. */
+            baseline: components["schemas"]["Amount"];
+            adapter: string;
+            integrator_fee_bps: number;
+            quote_warnings: {
+                code: string;
+                message: string;
+            }[];
+            /** Format: date-time */
+            approval_expires_at: string;
+            /** Format: date-time */
+            quoted_at: string;
+            /** @enum {string} */
+            deployment: "production" | "preview" | "development";
+        };
+        ActivityFundingSubmission: {
+            /** Format: uuid */
+            id: string;
+            source_tx_hash: string;
+            /** Format: date-time */
+            submitted_at: string;
+        };
+        ActivityFundingObservation: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            observed_at: string;
+            /** @description Delora's tracking status as it came, including any value this contract does not list. */
+            vendor_status?: string;
+            dest_tx_ref?: string;
+            arrived?: components["schemas"]["Amount"];
         };
         ActivityFunnel: {
             /** @enum {string} */
@@ -2197,6 +2310,75 @@ export interface operations {
         };
         responses: {
             /** @description Recorded, or already recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordActivityFunding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityFunding"];
+            };
+        };
+        responses: {
+            /** @description Recorded, or already recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordActivityFundingSubmission: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityFundingSubmission"];
+            };
+        };
+        responses: {
+            /** @description Recorded, or already recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    recordActivityFundingObservation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityFundingObservation"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
             204: {
                 headers: {
                     [name: string]: unknown;

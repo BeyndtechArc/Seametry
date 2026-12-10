@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
 import { PublicKey } from "@solana/web3.js";
+import { readFileSync, readdirSync } from "node:fs";
 import admissions from "../../../shared/evidence/admissions.json" with { type: "json" };
 
 // Jupiter quotes recorded on mainnet, 4 October 2026, for 100 USDC, in each
@@ -203,11 +204,123 @@ function adminAnswer(token, operation, search) {
   }
 }
 
+// Delora, answered from the responses captured from its public API
+// (shared/fixtures/delora). A quote is chosen by its chain and tokens; its
+// amounts are scaled to the amount asked, the asked amount's word in the
+// call data is replaced to match, and the route echoes the asked sender and
+// receiver, so the sizing loop and the routes' checks run against real
+// shapes. A receiver registered as misrouted gets the captured receiver
+// back instead, as a changed upstream would answer.
+const deloraDir = new URL("../../../shared/fixtures/delora/", import.meta.url);
+const deloraCaptured = readdirSync(deloraDir).filter((name) => name.endsWith(".json")).map((name) => ({ name, ...JSON.parse(readFileSync(new URL(name, deloraDir), "utf8")) }));
+const deloraRequests = [];
+const misrouted = new Set();
+// Receivers answered with the capture whose integrator had no fee wallet,
+// carrying Delora's real INTEGRATOR_WALLET_NOT_CONFIGURED_FEE_SKIPPED warning.
+const feeSkippedFor = new Set();
+let deloraTracking = "bridge_pending";
+const word = (atoms) => BigInt(atoms).toString(16).padStart(64, "0");
+
+function deloraQuote(params) {
+  const match = deloraCaptured.find((entry) => {
+    if (entry.status !== 200 || entry.name.includes("fee-skipped") !== feeSkippedFor.has(params.get("receiverAddress"))) return false;
+    const asked = new URL(entry.request).searchParams;
+    return asked.get("originChainId") === params.get("originChainId") && asked.get("originCurrency").toLowerCase() === (params.get("originCurrency") ?? "").toLowerCase() &&
+      asked.get("destinationCurrency") === params.get("destinationCurrency");
+  });
+  if (!match) return [422, deloraCaptured.find((entry) => entry.name === "no-route.json").body];
+  const body = structuredClone(match.body);
+  const capturedAmount = BigInt(new URL(match.request).searchParams.get("amount"));
+  const amount = BigInt(params.get("amount"));
+  const scale = (atoms) => (BigInt(atoms) * amount / capturedAmount).toString();
+  const input = scale(body.inputAmount);
+  body.calldata.data = body.calldata.data.toLowerCase().replaceAll(word(capturedAmount), word(amount)).replaceAll(word(body.inputAmount), word(input));
+  body.inputAmount = input;
+  body.outputAmount = scale(body.outputAmount);
+  body.minOutputAmount = scale(body.minOutputAmount);
+  if (!misrouted.has(params.get("receiverAddress"))) {
+    body.executionRoute.senderAddress = params.get("senderAddress");
+    body.executionRoute.receiverAddress = params.get("receiverAddress");
+  }
+  return [200, body];
+}
+
+// Solana mainnet balances for owners a test registered; any other owner,
+// and any other method, is answered as before this existed, with a 404.
+const mainnetBalances = new Map();
+
+function mainnetRpc(request, response) {
+  let raw = "";
+  request.on("data", (chunk) => { raw += chunk; });
+  request.on("end", () => {
+    const { id, method, params } = JSON.parse(raw);
+    const held = mainnetBalances.get(params?.[0]);
+    if (!held || (method !== "getBalance" && method !== "getTokenAccountsByOwner")) {
+      writeJson(response, 404, { title: "Fixture route absent", detail: "/mainnet-rpc " + method, status: 404 });
+      return;
+    }
+    if (method === "getBalance") {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(`{"jsonrpc":"2.0","id":${JSON.stringify(id)},"result":{"context":{"slot":1},"value":${held.lamports}}}`);
+      return;
+    }
+    writeJson(response, 200, { jsonrpc: "2.0", id, result: { context: { slot: 1 }, value: [{ pubkey: "Fixture1111111111111111111111111111111111111", account: { data: { parsed: { info: { tokenAmount: { amount: held.usdc } } } } } }] } });
+  });
+}
+
+function readJson(request, then) {
+  let raw = "";
+  request.on("data", (chunk) => { raw += chunk; });
+  request.on("end", () => then(JSON.parse(raw || "{}")));
+}
+
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? "/", "http://127.0.0.1:3846");
   const path = url.pathname;
   if (path === "/devnet-rpc") {
     devnetRpc(request, response);
+    return;
+  }
+  if (path === "/mainnet-rpc") {
+    mainnetRpc(request, response);
+    return;
+  }
+  if (path === "/fixture/mainnet-balance" && request.method === "POST") {
+    readJson(request, ({ owner, usdc = "0", lamports = "0" }) => { mainnetBalances.set(owner, { usdc, lamports }); writeJson(response, 200, { owner, usdc, lamports }); });
+    return;
+  }
+  if (path === "/fixture/delora-misroute" && request.method === "POST") {
+    readJson(request, ({ receiver }) => { misrouted.add(receiver); writeJson(response, 200, { receiver }); });
+    return;
+  }
+  if (path === "/fixture/delora-fee-skipped" && request.method === "POST") {
+    readJson(request, ({ receiver }) => { feeSkippedFor.add(receiver); writeJson(response, 200, { receiver }); });
+    return;
+  }
+  if (path === "/fixture/delora-tracking" && request.method === "POST") {
+    readJson(request, ({ status }) => { deloraTracking = status; writeJson(response, 200, { status }); });
+    return;
+  }
+  if (path === "/fixture/delora-requests") {
+    writeJson(response, 200, deloraRequests);
+    return;
+  }
+  if (path.startsWith("/delora/")) {
+    deloraRequests.push({ path, query: Object.fromEntries(url.searchParams), apiKey: request.headers["x-api-key"] ?? null });
+    if (path === "/delora/v1/chains") {
+      writeJson(response, 200, deloraCaptured.find((entry) => entry.name === "chains.json").body);
+    } else if (path === "/delora/v1/quotes") {
+      const [status, body] = deloraQuote(url.searchParams);
+      writeJson(response, status, body);
+    } else if (/^\/delora\/v1\/transactions\/0x[0-9a-f]{64}\/status$/.test(path)) {
+      // Shaped from the lightweight status example in Delora's docs
+      // (docs.delora.build/examples/transaction-flow/track-a-submitted-transaction):
+      // a capture needs a key, and none is used here.
+      const sourceTxHash = path.split("/")[4];
+      writeJson(response, 200, { id: "fixture", transactionId: null, sourceTxHash, destTxHash: null, status: deloraTracking, substatus: null, statusSource: "analytics", updatedAt: observedAt });
+    } else {
+      writeJson(response, 404, { statusCode: 404, code: "NOT_FOUND", message: path });
+    }
     return;
   }
   if (path === "/jupiter/arrivals") {

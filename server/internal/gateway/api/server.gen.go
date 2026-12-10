@@ -80,6 +80,15 @@ type ServerInterface interface {
 	// GetInstrumentDepth Depth at size as a curve, with each quote's age and expiry. Selling reports unavailable until it is measured (docs/prd/API.md 5.1).
 	// (GET /instruments/{mint}/depth)
 	GetInstrumentDepth(w http.ResponseWriter, r *http.Request, mint Mint, params GetInstrumentDepthParams)
+	// RecordActivityFunding One Fund step quote, the cross-chain transfer Seametry offered to fund a wallet before a purchase.
+	// (POST /internal/activity/fundings)
+	RecordActivityFunding(w http.ResponseWriter, r *http.Request)
+	// RecordActivityFundingObservation What the web route read about a sent funding, from Delora's tracker and from the destination chain.
+	// (POST /internal/activity/fundings/observations)
+	RecordActivityFundingObservation(w http.ResponseWriter, r *http.Request)
+	// RecordActivityFundingSubmission The source transaction hash the holder's own wallet sent for a recorded funding.
+	// (POST /internal/activity/fundings/submissions)
+	RecordActivityFundingSubmission(w http.ResponseWriter, r *http.Request)
 	// RecordActivityFunnel Funnel steps a browser reported, forwarded by the web route that received them.
 	// (POST /internal/activity/funnel)
 	RecordActivityFunnel(w http.ResponseWriter, r *http.Request)
@@ -954,6 +963,48 @@ func (siw *ServerInterfaceWrapper) GetInstrumentDepth(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// RecordActivityFunding operation middleware
+func (siw *ServerInterfaceWrapper) RecordActivityFunding(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordActivityFunding(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordActivityFundingObservation operation middleware
+func (siw *ServerInterfaceWrapper) RecordActivityFundingObservation(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordActivityFundingObservation(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordActivityFundingSubmission operation middleware
+func (siw *ServerInterfaceWrapper) RecordActivityFundingSubmission(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordActivityFundingSubmission(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RecordActivityFunnel operation middleware
 func (siw *ServerInterfaceWrapper) RecordActivityFunnel(w http.ResponseWriter, r *http.Request) {
 
@@ -1350,6 +1401,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/email-optins", wrapper.GetAdminEmailOptIns)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/activity/quotes", wrapper.RecordActivityQuote)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/activity/submissions", wrapper.RecordActivitySubmission)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/activity/fundings", wrapper.RecordActivityFunding)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/activity/fundings/submissions", wrapper.RecordActivityFundingSubmission)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/activity/fundings/observations", wrapper.RecordActivityFundingObservation)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/feedback", wrapper.ReceiveFeedback)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/email-optins", wrapper.RecordEmailOptIn)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/internal/email-optins/unsubscribe", wrapper.WithdrawEmailOptIn)
@@ -2251,6 +2305,105 @@ func (response GetInstrumentDepthdefaultApplicationProblemPlusJSONResponse) Visi
 	return err
 }
 
+type RecordActivityFundingRequestObject struct {
+	Body *RecordActivityFundingJSONRequestBody
+}
+
+type RecordActivityFundingResponseObject interface {
+	VisitRecordActivityFundingResponse(w http.ResponseWriter) error
+}
+
+type RecordActivityFunding204Response struct {
+}
+
+func (response RecordActivityFunding204Response) VisitRecordActivityFundingResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecordActivityFundingdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RecordActivityFundingdefaultApplicationProblemPlusJSONResponse) VisitRecordActivityFundingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordActivityFundingObservationRequestObject struct {
+	Body *RecordActivityFundingObservationJSONRequestBody
+}
+
+type RecordActivityFundingObservationResponseObject interface {
+	VisitRecordActivityFundingObservationResponse(w http.ResponseWriter) error
+}
+
+type RecordActivityFundingObservation204Response struct {
+}
+
+func (response RecordActivityFundingObservation204Response) VisitRecordActivityFundingObservationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecordActivityFundingObservationdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RecordActivityFundingObservationdefaultApplicationProblemPlusJSONResponse) VisitRecordActivityFundingObservationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordActivityFundingSubmissionRequestObject struct {
+	Body *RecordActivityFundingSubmissionJSONRequestBody
+}
+
+type RecordActivityFundingSubmissionResponseObject interface {
+	VisitRecordActivityFundingSubmissionResponse(w http.ResponseWriter) error
+}
+
+type RecordActivityFundingSubmission204Response struct {
+}
+
+func (response RecordActivityFundingSubmission204Response) VisitRecordActivityFundingSubmissionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecordActivityFundingSubmissiondefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response RecordActivityFundingSubmissiondefaultApplicationProblemPlusJSONResponse) VisitRecordActivityFundingSubmissionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type RecordActivityFunnelRequestObject struct {
 	Body *RecordActivityFunnelJSONRequestBody
 }
@@ -2893,6 +3046,15 @@ type StrictServerInterface interface {
 	// GetInstrumentDepth Depth at size as a curve, with each quote's age and expiry. Selling reports unavailable until it is measured (docs/prd/API.md 5.1).
 	// (GET /instruments/{mint}/depth)
 	GetInstrumentDepth(ctx context.Context, request GetInstrumentDepthRequestObject) (GetInstrumentDepthResponseObject, error)
+	// RecordActivityFunding One Fund step quote, the cross-chain transfer Seametry offered to fund a wallet before a purchase.
+	// (POST /internal/activity/fundings)
+	RecordActivityFunding(ctx context.Context, request RecordActivityFundingRequestObject) (RecordActivityFundingResponseObject, error)
+	// RecordActivityFundingObservation What the web route read about a sent funding, from Delora's tracker and from the destination chain.
+	// (POST /internal/activity/fundings/observations)
+	RecordActivityFundingObservation(ctx context.Context, request RecordActivityFundingObservationRequestObject) (RecordActivityFundingObservationResponseObject, error)
+	// RecordActivityFundingSubmission The source transaction hash the holder's own wallet sent for a recorded funding.
+	// (POST /internal/activity/fundings/submissions)
+	RecordActivityFundingSubmission(ctx context.Context, request RecordActivityFundingSubmissionRequestObject) (RecordActivityFundingSubmissionResponseObject, error)
 	// RecordActivityFunnel Funnel steps a browser reported, forwarded by the web route that received them.
 	// (POST /internal/activity/funnel)
 	RecordActivityFunnel(ctx context.Context, request RecordActivityFunnelRequestObject) (RecordActivityFunnelResponseObject, error)
@@ -3497,6 +3659,99 @@ func (sh *strictHandler) GetInstrumentDepth(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetInstrumentDepthResponseObject); ok {
 		if err := validResponse.VisitGetInstrumentDepthResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordActivityFunding operation middleware
+func (sh *strictHandler) RecordActivityFunding(w http.ResponseWriter, r *http.Request) {
+	var request RecordActivityFundingRequestObject
+
+	var body RecordActivityFundingJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordActivityFunding(ctx, request.(RecordActivityFundingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordActivityFunding")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordActivityFundingResponseObject); ok {
+		if err := validResponse.VisitRecordActivityFundingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordActivityFundingObservation operation middleware
+func (sh *strictHandler) RecordActivityFundingObservation(w http.ResponseWriter, r *http.Request) {
+	var request RecordActivityFundingObservationRequestObject
+
+	var body RecordActivityFundingObservationJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordActivityFundingObservation(ctx, request.(RecordActivityFundingObservationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordActivityFundingObservation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordActivityFundingObservationResponseObject); ok {
+		if err := validResponse.VisitRecordActivityFundingObservationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordActivityFundingSubmission operation middleware
+func (sh *strictHandler) RecordActivityFundingSubmission(w http.ResponseWriter, r *http.Request) {
+	var request RecordActivityFundingSubmissionRequestObject
+
+	var body RecordActivityFundingSubmissionJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RecordActivityFundingSubmission(ctx, request.(RecordActivityFundingSubmissionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordActivityFundingSubmission")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordActivityFundingSubmissionResponseObject); ok {
+		if err := validResponse.VisitRecordActivityFundingSubmissionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

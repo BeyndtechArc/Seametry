@@ -202,3 +202,54 @@ Sender delivery is verified with offline transaction and browser fixtures.
 A funded, user-approved mainnet smoke test is still required for this
 integration; these tests do not establish live inclusion rates or reproduce
 Phantom and Solflare's actual mobile signing screens.
+
+### The Fund step: funding from another chain through Delora
+
+When a buy stops because the Solana wallet is short (the 402 "Fund the wallet
+or lower the amount" dialog), the dialog offers "Fund from another chain". The
+holder connects an EVM wallet (found through EIP-6963), picks a source such as
+USDC on Base, and signs one transfer there. Delora bridges it into the
+connected Solana wallet; once the wallet's balance rises by at least the
+quoted minimum, the dialog offers "Continue to buy" and the buy runs again.
+Why it is built this way is in
+`docs/decisions/2026-12-10-fund-step-and-delora.md`.
+
+- A USDC shortfall is quoted into USDC on Solana. A SOL shortfall (a fresh
+  wallet with no gas) is a second, separate quote into native SOL: Delora
+  quotes one destination token per transfer, so a wallet short of both is
+  funded in two transfers.
+- Every quote is checked before the browser sees it (`src/lib/fund/validate.ts`):
+  the Delora contract and adapter selector per chain, the sender, the
+  receiver Delora echoes, the requested amount inside the calldata, and that
+  the minimum out is within the Allocation's slippage. The token approval is
+  for the exact amount, never unlimited. The terms come back in a token this
+  server signed, and `/api/fund/submitted` refuses a hash for any other terms.
+- Arrival is judged on Solana, from the wallet's balance, not from Delora's
+  status, which only feeds the progress line. The Go settle pass also looks
+  for a USDC funding's credit on Solana (a SOL funding is seen only by the
+  open dialog), and alerts the team inbox about a funding unseen after an
+  hour, or one where Delora skipped Seametry's fee.
+
+**Environment variables, server-only, never `NEXT_PUBLIC_`.** Until the
+required ones are set, `/api/fund/quote` answers 503 naming what is missing and
+the rest of the Allocation is unchanged.
+
+- `DELORA_API_KEY`: Delora's API key. Sent only from the server, as
+  `x-api-key`; a test greps the built browser code for it.
+- `DELORA_INTEGRATOR`: the integrator name registered with Delora, which is
+  what its fee wallet is keyed to.
+- `DELORA_FUNDING_FEE`: optional. Seametry's fee on a funding as a fraction of
+  the amount sent, in whole basis points. Unset means `0.0005` (0.05%, the
+  launch fee). `0.001` makes it 0.1%; `0` sends no fee. Above `0.01` is
+  refused. If Delora has no fee wallet for the integrator it skips the fee and
+  says so; the quote is still offered and the skip is alerted.
+- `FUNDING_MAX_ATOMS`: the most one funding may send, in atoms of a 6-decimal
+  stablecoin. `500000000` is 500 USDC.
+- `ALLOCATION_APPROVAL_SECRET` and `MAINNET_RPC_URL`: the Allocation's, reused.
+- `DELORA_API_URL`: tests only, pointing at the offline fixture.
+
+Offline tests: `tests/fund.spec.ts` (sizing, validation, fees, approvals) and
+`tests/fund-flow.spec.ts` (routes and the dialog with a scripted EVM wallet),
+against Delora responses captured from its public API in
+`shared/fixtures/delora/` (`node shared/fixtures/delora/capture.mjs`, no key).
+No test sends a transaction on any chain.

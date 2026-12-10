@@ -1,0 +1,903 @@
+{
+  "request": "https://api.delora.build/v1/chains",
+  "status": 200,
+  "capturedAt": "2026-12-10T13:33:02.009Z",
+  "body": {
+    "chains": [
+      {
+        "key": "eth",
+        "name": "Ethereum",
+        "chainType": "EVM",
+        "id": 1,
+        "idHex": "0x1",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/ethereum.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/ethereum.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/ethereum.svg"
+        },
+        "tokenlistUrl": "https://gateway.ipfs.io/ipns/tokens.uniswap.org",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://ethereum-rpc.publicnode.com",
+          "https://eth.drpc.org"
+        ],
+        "blockExplorerUrls": "https://etherscan.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 1,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x8FE04AcCD609b7Aa08a03Ef7cfa2B04E2A1A5d3d"
+      },
+      {
+        "key": "opt",
+        "name": "Optimism",
+        "chainType": "EVM",
+        "id": 10,
+        "idHex": "0xa",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/optimism.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/optimism.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/optimism.svg"
+        },
+        "tokenlistUrl": "https://static.optimism.io/optimism.tokenlist.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://mainnet.optimism.io/",
+          "https://optimism-rpc.publicnode.com",
+          "https://optimism.drpc.org"
+        ],
+        "blockExplorerUrls": "https://optimistic.etherscan.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 10,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x12B797D9d7947c4cb97e87178182835e31530597"
+      },
+      {
+        "key": "cro",
+        "name": "Cronos",
+        "chainType": "EVM",
+        "id": 25,
+        "idHex": "0x19",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/cronos.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/cronos.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/cronos.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://evm.cronos.org",
+          "https://cronos.drpc.org"
+        ],
+        "blockExplorerUrls": "https://explorer.cronos.org/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "CRO",
+          "chainId": 25,
+          "coinKey": "CRO",
+          "name": "CRO",
+          "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/3635.png"
+        },
+        "DeloraDiamond": "0x5e9202ef978eB4A7ea87ba9f119DfaC66Da0385b"
+      },
+      {
+        "key": "bsc",
+        "name": "BSC",
+        "chainType": "EVM",
+        "id": 56,
+        "idHex": "0x38",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/bsc.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/bnb-chain.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/bnb-chain.svg"
+        },
+        "tokenlistUrl": "https://tokens.pancakeswap.finance/pancakeswap-extended.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://bsc-dataseed.binance.org",
+          "https://bsc-dataseed.bnbchain.org",
+          "https://bsc-rpc.publicnode.com",
+          "https://bsc-dataseed1.defibit.io",
+          "https://bsc-dataseed1.ninicoin.io"
+        ],
+        "blockExplorerUrls": "https://bscscan.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "BNB",
+          "chainId": 56,
+          "coinKey": "BNB",
+          "name": "BNB",
+          "logoURI": "https://assets.coingecko.com/coins/images/825/small/binance-coin-logo.png?1547034615"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "dai",
+        "name": "Gnosis",
+        "chainType": "EVM",
+        "id": 100,
+        "idHex": "0x64",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/gnosis.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/gnosis.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/gnosis.svg"
+        },
+        "tokenlistUrl": "https://tokens.honeyswap.org/",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.gnosischain.com",
+          "https://gnosis-rpc.publicnode.com",
+          "https://gnosis.drpc.org"
+        ],
+        "blockExplorerUrls": "https://gnosis.blockscout.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "xDAI",
+          "chainId": 100,
+          "coinKey": "DAI",
+          "name": "xDAI Native Token",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x6B175474E89094C44Da98b954EedeAC495271d0F/logo.png"
+        },
+        "DeloraDiamond": "0x5e9202ef978eB4A7ea87ba9f119DfaC66Da0385b"
+      },
+      {
+        "key": "uni",
+        "name": "Unichain",
+        "chainType": "EVM",
+        "id": 130,
+        "idHex": "0x82",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/unichain.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/unichain.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/unichain.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://mainnet.unichain.org"
+        ],
+        "blockExplorerUrls": "https://uniscan.xyz/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 130,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "pol",
+        "name": "Polygon",
+        "chainType": "EVM",
+        "id": 137,
+        "idHex": "0x89",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/polygon.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/polygon.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/polygon.svg"
+        },
+        "tokenlistUrl": "https://unpkg.com/quickswap-default-token-list@1.0.71/build/quickswap-default.tokenlist.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://polygon-bor-rpc.publicnode.com",
+          "https://polygon.drpc.org",
+          "https://polygon-rpc.com"
+        ],
+        "blockExplorerUrls": "https://polygonscan.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "POL",
+          "chainId": 137,
+          "coinKey": "POL",
+          "name": "POL",
+          "logoURI": "https://static.debank.com/image/matic_token/logo_url/matic/6f5a6b6f0732a7a235131bd7804d357c.png"
+        },
+        "DeloraDiamond": "0x12B797D9d7947c4cb97e87178182835e31530597"
+      },
+      {
+        "key": "mon",
+        "name": "Monad",
+        "chainType": "EVM",
+        "id": 143,
+        "idHex": "0x8f",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/monad.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/monad.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/monad.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.monad.xyz",
+          "https://rpc1.monad.xyz",
+          "https://rpc2.monad.xyz",
+          "https://rpc3.monad.xyz",
+          "https://rpc4.monad.xyz",
+          "https://rpc-mainnet.monadinfra.com"
+        ],
+        "blockExplorerUrls": "https://monadscan.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "MON",
+          "chainId": 143,
+          "coinKey": "MON",
+          "name": "Monad",
+          "logoURI": "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png"
+        },
+        "DeloraDiamond": "0x2577Ddb5522F6F62feBf9eDf2e0906086FADd282"
+      },
+      {
+        "key": "son",
+        "name": "Sonic",
+        "chainType": "EVM",
+        "id": 146,
+        "idHex": "0x92",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/sonic.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/sonic.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/sonic.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.soniclabs.com",
+          "https://sonic.drpc.org"
+        ],
+        "blockExplorerUrls": "https://explorer.soniclabs.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "S",
+          "chainId": 146,
+          "coinKey": "S",
+          "name": "S",
+          "logoURI": "https://static.debank.com/image/sonic_token/logo_url/0x039e2fb66102314ce7b64ce5ce3e5183bc94ad38/b4cc70d040518a88adac18d906fcbfff.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "wcc",
+        "name": "World Chain",
+        "chainType": "EVM",
+        "id": 480,
+        "idHex": "0x1e0",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/worldChain.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/world-chain.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/world-chain.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://worldchain-mainnet.g.alchemy.com/public",
+          "https://worldchain-mainnet.gateway.tenderly.co"
+        ],
+        "blockExplorerUrls": "https://worldscan.org/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 480,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "hyp",
+        "name": "HyperEVM",
+        "chainType": "EVM",
+        "id": 999,
+        "idHex": "0x3e7",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/hyperevm.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/hyperevm.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/hyperevm.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.hyperliquid.xyz/evm",
+          "https://rpc.hyperlend.finance",
+          "https://hyperliquid-json-rpc.stakely.io",
+          "https://hyperliquid.drpc.org",
+          "https://rpc.hypurrscan.io"
+        ],
+        "blockExplorerUrls": "https://hyperevmscan.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "HYPE",
+          "chainId": 999,
+          "coinKey": "HYPE",
+          "name": "HYPE",
+          "logoURI": "https://static.debank.com/image/hyper_token/logo_url/hyper/0b3e288cfe418e9ce69eef4c96374583.png"
+        },
+        "DeloraDiamond": "0x63E9B7d93316c6FF826Aa206a3601c41fa4ad9BB"
+      },
+      {
+        "key": "mam",
+        "name": "Metis",
+        "chainType": "EVM",
+        "id": 1088,
+        "idHex": "0x440",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/metis.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/metis.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/metis.svg"
+        },
+        "tokenlistUrl": "https://raw.githubusercontent.com/digitalnativeinc/default-token-list/dnf/tokens/metis.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://andromeda.metis.io",
+          "https://metis.drpc.org"
+        ],
+        "blockExplorerUrls": "https://andromeda-explorer.metis.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "METIS",
+          "chainId": 1088,
+          "coinKey": "METIS",
+          "name": "METIS",
+          "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/9640.png"
+        },
+        "DeloraDiamond": "0x3470B4d89A22BA7B67c15fE42Fa64A140dCdFDa9"
+      },
+      {
+        "key": "soe",
+        "name": "Soneium",
+        "chainType": "EVM",
+        "id": 1868,
+        "idHex": "0x74c",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/soneium.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/soneium.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/soneium.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.soneium.org/"
+        ],
+        "blockExplorerUrls": "https://soneium.blockscout.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 1868,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x2577Ddb5522F6F62feBf9eDf2e0906086FADd282"
+      },
+      {
+        "key": "tempo",
+        "name": "Tempo",
+        "chainType": "EVM",
+        "id": 4217,
+        "idHex": "0x1079",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/tempo.svg",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.tempo.xyz"
+        ],
+        "blockExplorerUrls": "https://explore.tempo.xyz/",
+        "hasNativeAsset": false,
+        "gasPriceUnitDecimals": 18,
+        "gasPriceUnitSymbol": "USD",
+        "nativeToken": {
+          "address": "0x20C0000000000000000000000000000000000000",
+          "decimals": 6,
+          "symbol": "pathUSD",
+          "chainId": 4217,
+          "coinKey": "pathUSD",
+          "name": "pathUSD",
+          "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/tokens/pathUSD.svg"
+        },
+        "feeToken": {
+          "address": "0x20C0000000000000000000000000000000000000",
+          "decimals": 6,
+          "symbol": "pathUSD",
+          "chainId": 4217,
+          "coinKey": "pathUSD",
+          "name": "pathUSD",
+          "logoURI": "https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/tokens/pathUSD.svg"
+        },
+        "DeloraDiamond": "0xf5703d74518b588D7D764Cb6acfB04b871F5AfFF"
+      },
+      {
+        "key": "meg",
+        "name": "MegaETH",
+        "chainType": "EVM",
+        "id": 4326,
+        "idHex": "0x10e6",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/megaeth.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/megaeth.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/megaeth.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://mainnet.megaeth.com/rpc"
+        ],
+        "blockExplorerUrls": "https://megaeth.blockscout.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 4326,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x12B797D9d7947c4cb97e87178182835e31530597"
+      },
+      {
+        "key": "rob",
+        "name": "Robinhood",
+        "chainType": "EVM",
+        "id": 4663,
+        "idHex": "0x1237",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/robinhood.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/robinhood.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/robinhood.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.mainnet.chain.robinhood.com"
+        ],
+        "blockExplorerUrls": "https://robinhoodchain.blockscout.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 4663,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x099Cf17C8fA5C1c0E3B8cd2367819240E7680413"
+      },
+      {
+        "key": "mnt",
+        "name": "Mantle",
+        "chainType": "EVM",
+        "id": 5000,
+        "idHex": "0x1388",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mantle.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/mantle.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/mantle.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.mantle.xyz",
+          "https://mantle-rpc.publicnode.com",
+          "https://mantle.drpc.org",
+          "https://mantle.public-rpc.com"
+        ],
+        "blockExplorerUrls": "https://mantlescan.xyz/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "MNT",
+          "chainId": 5000,
+          "coinKey": "MNT",
+          "name": "MNT",
+          "logoURI": "https://static.debank.com/image/mnt_token/logo_url/0x78c1b0c915c4faa5fffa6cabf0219da63d7f4cb8/a443c78c33704d48f06e5686bb87f85e.png"
+        },
+        "DeloraDiamond": "0x8FE04AcCD609b7Aa08a03Ef7cfa2B04E2A1A5d3d"
+      },
+      {
+        "key": "arc",
+        "name": "Arc",
+        "chainType": "EVM",
+        "id": 5042,
+        "idHex": "0x13b2",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/arc.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/arc.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/arc.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.mainnet.arc.io"
+        ],
+        "blockExplorerUrls": "https://explorer.arc.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "USDC",
+          "chainId": 5042,
+          "coinKey": "USDC",
+          "name": "USDC",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
+        },
+        "DeloraDiamond": "0x099Cf17C8fA5C1c0E3B8cd2367819240E7680413"
+      },
+      {
+        "key": "bas",
+        "name": "Base",
+        "chainType": "EVM",
+        "id": 8453,
+        "idHex": "0x2105",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/base.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/base.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/base.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://mainnet.base.org",
+          "https://base-rpc.publicnode.com",
+          "https://base.drpc.org"
+        ],
+        "blockExplorerUrls": "https://basescan.org/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 8453,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x12B797D9d7947c4cb97e87178182835e31530597"
+      },
+      {
+        "key": "pla",
+        "name": "Plasma",
+        "chainType": "EVM",
+        "id": 9745,
+        "idHex": "0x2611",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/plasma.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/plasma.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/plasma.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.plasma.to"
+        ],
+        "blockExplorerUrls": "https://plasmascan.to/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "XPL",
+          "chainId": 9745,
+          "coinKey": "XPL",
+          "name": "Plasma",
+          "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/36645.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "arb",
+        "name": "Arbitrum",
+        "chainType": "EVM",
+        "id": 42161,
+        "idHex": "0xa4b1",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/arbitrum.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/arbitrum.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/arbitrum.svg"
+        },
+        "tokenlistUrl": "https://raw.githubusercontent.com/sushiswap/default-token-list/master/tokens/arbitrum.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://arb1.arbitrum.io/rpc",
+          "https://arbitrum-one-rpc.publicnode.com",
+          "https://arbitrum.drpc.org"
+        ],
+        "blockExplorerUrls": "https://arbiscan.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 42161,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x12B797D9d7947c4cb97e87178182835e31530597"
+      },
+      {
+        "key": "cel",
+        "name": "Celo",
+        "chainType": "EVM",
+        "id": 42220,
+        "idHex": "0xa4ec",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/celo.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/celo.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/celo.svg"
+        },
+        "tokenlistUrl": "https://raw.githubusercontent.com/sushiswap/default-token-list/master/tokens/celo.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://forno.celo.org",
+          "https://celo.drpc.org"
+        ],
+        "blockExplorerUrls": "https://celoscan.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "CELO",
+          "chainId": 42220,
+          "coinKey": "CELO",
+          "name": "CELO",
+          "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/5567.png"
+        },
+        "DeloraDiamond": "0x8FE04AcCD609b7Aa08a03Ef7cfa2B04E2A1A5d3d"
+      },
+      {
+        "key": "ava",
+        "name": "Avalanche",
+        "chainType": "EVM",
+        "id": 43114,
+        "idHex": "0xa86a",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/avalanche.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/avalanche.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/avalanche.svg"
+        },
+        "tokenlistUrl": "https://raw.githubusercontent.com/sushiswap/default-token-list/master/tokens/avalanche.json",
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://api.avax.network/ext/bc/C/rpc",
+          "https://avalanche-c-chain-rpc.publicnode.com",
+          "https://avalanche.drpc.org"
+        ],
+        "blockExplorerUrls": "https://snowtrace.io/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "AVAX",
+          "chainId": 43114,
+          "coinKey": "AVAX",
+          "name": "AVAX",
+          "logoURI": "https://static.debank.com/image/avax_token/logo_url/avax/0b9c84359c84d6bdd5bfda9c2d4c4a82.png"
+        },
+        "DeloraDiamond": "0x3474EAE7295081D842ACD3A1360c4737C884Bf9E"
+      },
+      {
+        "key": "ink",
+        "name": "Ink",
+        "chainType": "EVM",
+        "id": 57073,
+        "idHex": "0xdef1",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/ink.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/ink.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/ink.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://ink.api.pocket.network",
+          "https://ink.drpc.org"
+        ],
+        "blockExplorerUrls": "https://explorer.inkonchain.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 57073,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "lna",
+        "name": "Linea",
+        "chainType": "EVM",
+        "id": 59144,
+        "idHex": "0xe708",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/linea.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/linea.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/linea.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.linea.build"
+        ],
+        "blockExplorerUrls": "https://lineascan.build/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 59144,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "ber",
+        "name": "Berachain",
+        "chainType": "EVM",
+        "id": 80094,
+        "idHex": "0x138de",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/berachain.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/berachain.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/berachain.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.berachain.com"
+        ],
+        "blockExplorerUrls": "https://berascan.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "BERA",
+          "chainId": 80094,
+          "coinKey": "BERA",
+          "name": "BERA",
+          "logoURI": "https://berascan.com/assets/bera/images/svg/logos/token-light.svg"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "ely",
+        "name": "Elysium",
+        "chainType": "EVM",
+        "id": 99901,
+        "idHex": "0x1863d",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/elysium.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/elysium.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/elysium.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.elysium.kinetiq.xyz"
+        ],
+        "blockExplorerUrls": "https://elysium.kinetiq.xyz/explorer/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "HYPE",
+          "chainId": 99901,
+          "coinKey": "HYPE",
+          "name": "HYPE",
+          "logoURI": "https://static.debank.com/image/hyper_token/logo_url/hyper/0b3e288cfe418e9ce69eef4c96374583.png"
+        },
+        "DeloraDiamond": "0x84a831e61779540653d4a1BF4275F0121f71F05A"
+      },
+      {
+        "key": "scl",
+        "name": "Scroll",
+        "chainType": "EVM",
+        "id": 534352,
+        "idHex": "0x82750",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/scroll.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/scroll.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/scroll.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.scroll.io",
+          "https://scroll.drpc.org",
+          "https://scroll-mainnet.public.blastapi.io",
+          "https://1rpc.io/scroll"
+        ],
+        "blockExplorerUrls": "https://scrollscan.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 534352,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "kat",
+        "name": "Katana",
+        "chainType": "EVM",
+        "id": 747474,
+        "idHex": "0xb67d2",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/katana.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/katana.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/katana.svg"
+        },
+        "multicallAddress": "0xcA11bde05977b3631167028862bE2a173976CA11",
+        "rpcUrls": [
+          "https://rpc.katana.network"
+        ],
+        "blockExplorerUrls": "https://katanascan.com/",
+        "nativeToken": {
+          "address": "0x0000000000000000000000000000000000000000",
+          "decimals": 18,
+          "symbol": "ETH",
+          "chainId": 747474,
+          "coinKey": "ETH",
+          "name": "ETH",
+          "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+        },
+        "DeloraDiamond": "0x21534CC5023EDb08a63CBDDf2Ea180E71bDCBE88"
+      },
+      {
+        "key": "sol",
+        "name": "Solana",
+        "chainType": "SVM",
+        "id": 1000000001,
+        "idHex": "",
+        "mainnet": true,
+        "logoURI": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/solana.svg",
+        "logoURIByTheme": {
+          "light": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/light/solana.svg",
+          "dark": "https://raw.githubusercontent.com/DeloraProtocol/types/main/src/assets/icons/chains/mono/dark/solana.svg"
+        },
+        "rpcUrls": [
+          "https://api.mainnet-beta.solana.com",
+          "https://solana-rpc.publicnode.com"
+        ],
+        "blockExplorerUrls": "https://solscan.io/",
+        "nativeToken": {
+          "address": "11111111111111111111111111111111",
+          "decimals": 9,
+          "symbol": "SOL",
+          "chainId": 1000000001,
+          "coinKey": "SOL",
+          "name": "SOL",
+          "logoURI": "https://s2.coinmarketcap.com/static/img/coins/64x64/5426.png"
+        }
+      }
+    ]
+  }
+}

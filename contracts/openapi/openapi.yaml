@@ -865,6 +865,75 @@ paths:
           description: Recorded, or already recorded.
         default:
           $ref: '#/components/responses/Problem'
+  /internal/activity/fundings:
+    post:
+      operationId: recordActivityFunding
+      tags: [activity]
+      summary: One Fund step quote, the cross-chain transfer Seametry offered to fund a wallet before a purchase.
+      description: >
+        Idempotent on the funding id: a retried report changes nothing. The
+        destination wallet is created by its first report, without deciding
+        its first-touch source, which only a purchase quote decides. Every
+        amount is what the Delora quote stated, not what arrived.
+      security:
+        - serviceSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityFunding'
+      responses:
+        "204":
+          description: Recorded, or already recorded.
+        default:
+          $ref: '#/components/responses/Problem'
+  /internal/activity/fundings/submissions:
+    post:
+      operationId: recordActivityFundingSubmission
+      tags: [activity]
+      summary: The source transaction hash the holder's own wallet sent for a recorded funding.
+      description: >
+        The first hash for a funding is kept and a repeat of it changes
+        nothing. A funding id no report recorded answers 404. Seametry never
+        sends this transaction; the hash is the browser's report of what its
+        wallet sent.
+      security:
+        - serviceSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityFundingSubmission'
+      responses:
+        "204":
+          description: Recorded, or already recorded.
+        default:
+          $ref: '#/components/responses/Problem'
+  /internal/activity/fundings/observations:
+    post:
+      operationId: recordActivityFundingObservation
+      tags: [activity]
+      summary: What the web route read about a sent funding, from Delora's tracker and from the destination chain.
+      description: >
+        vendor_status is Delora's word, kept as it came and never taken as
+        the outcome. arrived is a destination-chain reading, the rise in the
+        wallet's balance of the destination token since the quote, and only
+        it settles a funding as arrived.
+      security:
+        - serviceSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityFundingObservation'
+      responses:
+        "204":
+          description: Recorded.
+        default:
+          $ref: '#/components/responses/Problem'
   /internal/feedback:
     post:
       operationId: receiveFeedback
@@ -1644,6 +1713,109 @@ components:
           type: string
           maxLength: 2000
           description: The refusal sentence the holder saw, when the leg was not plainly sent.
+    ActivityFunding:
+      type: object
+      required: [id, destination_wallet, purpose, source_family, source_chain, source_address, source_token, dest_chain, dest_token, in, quoted_out, min_out, baseline, adapter, integrator_fee_bps, quote_warnings, approval_expires_at, quoted_at, deployment]
+      properties:
+        id:
+          type: string
+          format: uuid
+        destination_wallet:
+          type: string
+          description: The base58 Solana wallet the funding is sent to, the one connected when it was quoted.
+        purpose:
+          type: string
+          enum: [settlement, gas]
+          description: settlement funds the asset a purchase spends; gas funds the native token its network fees are paid in.
+        source_family:
+          type: string
+          enum: [evm, svm]
+        source_chain:
+          type: string
+          maxLength: 40
+          description: Seametry's key for the chain the holder pays from, as clients/web/src/lib/chains/registry.ts names it.
+        source_address:
+          type: string
+          maxLength: 64
+        source_token:
+          type: string
+          maxLength: 64
+        dest_chain:
+          type: string
+          maxLength: 40
+        dest_token:
+          type: string
+          maxLength: 64
+        in:
+          $ref: '#/components/schemas/Amount'
+        quoted_out:
+          $ref: '#/components/schemas/Amount'
+        min_out:
+          $ref: '#/components/schemas/Amount'
+        baseline:
+          $ref: '#/components/schemas/Amount'
+          description: The wallet's balance of the destination token when the funding was quoted, read from the destination chain.
+        adapter:
+          type: string
+          maxLength: 40
+        integrator_fee_bps:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        quote_warnings:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                type: string
+                pattern: '^[A-Z0-9_]{1,80}$'
+              message:
+                type: string
+                maxLength: 500
+        approval_expires_at:
+          type: string
+          format: date-time
+        quoted_at:
+          type: string
+          format: date-time
+        deployment:
+          type: string
+          enum: [production, preview, development]
+    ActivityFundingSubmission:
+      type: object
+      required: [id, source_tx_hash, submitted_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source_tx_hash:
+          type: string
+          pattern: '^0x[0-9a-f]{64}$'
+        submitted_at:
+          type: string
+          format: date-time
+    ActivityFundingObservation:
+      type: object
+      required: [id, observed_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        observed_at:
+          type: string
+          format: date-time
+        vendor_status:
+          type: string
+          maxLength: 40
+          description: Delora's tracking status as it came, including any value this contract does not list.
+        dest_tx_ref:
+          type: string
+          maxLength: 100
+        arrived:
+          $ref: '#/components/schemas/Amount'
     ActivityFunnel:
       type: object
       required: [deployment, events]

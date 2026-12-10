@@ -108,16 +108,21 @@ func (n *Notices) Settlements(ctx context.Context, items []Settlement) error {
 	if !worth {
 		return nil
 	}
+	return n.keep(ctx, "settlements", subject, body)
+}
+
+// keep writes a notice, then mails it and records how the mailing went.
+func (n *Notices) keep(ctx context.Context, kind, subject, body string) error {
 	id, err := newID()
 	if err != nil {
 		return err
 	}
 	created := n.now().UTC()
 	if err := n.q.InsertNotice(ctx, alertdb.InsertNoticeParams{
-		ID: pgtype.UUID{Bytes: id, Valid: true}, Kind: "settlements", Subject: truncate(subject, 200), Body: truncate(body, 20000),
+		ID: pgtype.UUID{Bytes: id, Valid: true}, Kind: kind, Subject: truncate(subject, 200), Body: truncate(body, 20000),
 		CreatedAt: pgtype.Timestamptz{Time: created, Valid: true},
 	}); err != nil {
-		return fmt.Errorf("alert: keeping a settlements notice: %w", err)
+		return fmt.Errorf("alert: keeping a %s notice: %w", kind, err)
 	}
 	outcome, detail := "not_configured", "SEAMETRY_SMTP_HOST is not set on this Gateway."
 	if n.mailer != nil {
@@ -131,7 +136,7 @@ func (n *Notices) Settlements(ctx context.Context, items []Settlement) error {
 		DeliveredAt: pgtype.Timestamptz{Time: n.now().UTC(), Valid: outcome == "delivered"},
 	})
 	if outcome == "failed" || err != nil {
-		slog.Warn("alert: settlements notice", "outcome", outcome, "detail", detail, "record_error", err)
+		slog.Warn("alert: "+kind+" notice", "outcome", outcome, "detail", detail, "record_error", err)
 	}
 	return err
 }

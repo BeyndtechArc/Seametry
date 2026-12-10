@@ -1,0 +1,17 @@
+{
+  "request": "https://api.delora.build/v1/quotes?senderAddress=4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d&receiverAddress=4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d&originChainId=1000000001&destinationChainId=1000000001&originCurrency=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&destinationCurrency=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000",
+  "status": 422,
+  "capturedAt": "2026-12-10T13:33:09.770Z",
+  "body": {
+    "statusCode": 422,
+    "code": "NO_AVAILABLE_QUOTES",
+    "message": "No adapters available for this request",
+    "details": {
+      "message": "No adapters available for this request",
+      "code": "NO_AVAILABLE_QUOTES",
+      "failures": []
+    },
+    "timestamp": "2026-12-10T13:33:09.709Z",
+    "path": "/v1/quotes?senderAddress=4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d&receiverAddress=4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d&originChainId=1000000001&destinationChainId=1000000001&originCurrency=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&destinationCurrency=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000"
+  }
+}

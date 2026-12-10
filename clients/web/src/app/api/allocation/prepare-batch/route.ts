@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
     const status = error instanceof Refusal ? error.status : 500;
     const message = error instanceof Error ? error.message : "Preparing the Allocation failed.";
     recordPrepared({ ...reported, refusal: { status, text: message } });
-    return NextResponse.json({ error: message }, { status });
+    const shortfall = error instanceof Refusal ? error.detail.shortfall : undefined;
+    return NextResponse.json({ error: message, ...(shortfall ? { shortfall } : {}) }, { status });
   }
 }

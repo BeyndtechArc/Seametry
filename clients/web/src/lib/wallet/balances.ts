@@ -41,7 +41,7 @@ async function rpc(endpoint: string, method: string, params: unknown[]): Promise
 // getBalance answers with lamports as a bare JSON number, which JSON.parse
 // would round above 2^53 (about nine million SOL). Reading the digits from the
 // text keeps every lamport exact.
-async function lamports(endpoint: string, owner: string): Promise<string> {
+export async function lamports(endpoint: string, owner: string): Promise<string> {
   const text = await rpc(endpoint, "getBalance", [owner, { commitment: "confirmed" }]);
   const value = /"value"\s*:\s*(\d+)/.exec(text)?.[1];
   if (value === undefined) throw new Error(`getBalance gave no value for ${owner}: ${text.slice(0, 160)}`);
@@ -51,7 +51,7 @@ async function lamports(endpoint: string, owner: string): Promise<string> {
 // Token amounts already arrive as digit strings in jsonParsed form, and an
 // owner may hold the mint in more than one account, so they are summed as
 // bigint. No account at all is a reading of zero, not an absent reading.
-async function tokenAtoms(endpoint: string, owner: string, mint: string): Promise<string> {
+export async function tokenAtoms(endpoint: string, owner: string, mint: string): Promise<string> {
   const text = await rpc(endpoint, "getTokenAccountsByOwner", [owner, { mint }, { encoding: "jsonParsed", commitment: "confirmed" }]);
   const body = JSON.parse(text) as { result?: { value: { account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } } }[] }; error?: { message: string } };
   if (!body.result) throw new Error(`getTokenAccountsByOwner failed for ${owner}: ${body.error?.message ?? "no result"}`);

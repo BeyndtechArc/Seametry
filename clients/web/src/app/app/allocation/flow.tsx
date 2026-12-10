@@ -17,6 +17,8 @@ import { SLIPPAGE_BPS, USDC_SCALE, lotCapAtoms, minimumPlanAtoms, routingFeeAtom
 import { approveAndSend, NotSent } from "@/lib/execution/run";
 import { firstTouchFor, firstTouchSent } from "@/lib/first-touch";
 import { funnel } from "@/lib/funnel";
+import type { Shortfall } from "@/lib/refusal";
+import { FundStep } from "./fund";
 import styles from "./allocation.module.css";
 
 /** The wait before the hand-off to Activity: quoting every leg, then the one wallet approval. */
@@ -29,7 +31,7 @@ type BatchProblem = { at: 0 | 1; plain: string; technical?: string };
 type PlanLeg = { mint: string; symbol: string; atoms: bigint };
 
 class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string, readonly sent?: boolean) { super(message); }
+  constructor(message: string, readonly status: number, readonly code?: string, readonly sent?: boolean, readonly shortfall?: Shortfall) { super(message); }
 }
 
 type UnsignedPlan = { mints: string[]; amount: string; weights?: Record<string, string> };
@@ -112,7 +114,7 @@ function allocationSteps(attempt: Attempt): RegisterStep[] {
 async function postJson<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const payload = await response.json();
-  if (!response.ok) throw new ApiError(payload.error ?? `${path} answered ${response.status}`, response.status, payload.code, payload.sent);
+  if (!response.ok) throw new ApiError(payload.error ?? `${path} answered ${response.status}`, response.status, payload.code, payload.sent, payload.shortfall);
   return payload as T;
 }
 
@@ -215,7 +217,7 @@ export function AllocationFlow({
   const [attempt, setAttempt] = useState<Attempt>();
   const [progressHidden, setProgressHidden] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const [shortfall, setShortfall] = useState<string>();
+  const [shortfall, setShortfall] = useState<{ reason: string; measured?: Shortfall }>();
 
   const [query, setQuery] = useState("");
   const [backing, setBacking] = useState("any");
@@ -336,7 +338,7 @@ export function AllocationFlow({
         // Not enough USDC or SOL: nothing was prepared. The holder is asked
         // to fund the wallet or lower the amount instead.
         setAttempt(undefined);
-        setShortfall(reasonFrom(error));
+        setShortfall({ reason: reasonFrom(error), measured: error.shortfall });
       } else {
         setAttempt({ stage: "stopped", problem: stoppedAllocation(error) });
       }
@@ -674,12 +676,26 @@ export function AllocationFlow({
         closeLabel="Close"
         footer={<ContinueAction type="button" onClick={adjustAmount}>Adjust amount</ContinueAction>}
       >
-        <p>{shortfall}</p>
+        <p>{shortfall?.reason}</p>
         {walletAddress ? (
           <div className={styles.fundTo}>
             <span>Send to</span>
             <Id value={walletAddress} label="wallet address" />
           </div>
+        ) : null}
+        {walletAddress && shortfall?.measured ? (
+          <FundStep
+            key={`${shortfall.measured.asset}:${shortfall.measured.atoms}`}
+            wallet={walletAddress}
+            shortfall={shortfall.measured}
+            onArrived={() => {
+              // The purchase is prepared again from the wallet as it now
+              // stands; a further shortfall, such as SOL for fees, reopens
+              // this dialog with that measurement.
+              setShortfall(undefined);
+              void buyAll();
+            }}
+          />
         ) : null}
         <p>Or lower the amount so it fits what the wallet holds. Nothing was prepared and nothing left the wallet.</p>
       </ProcessDialog>

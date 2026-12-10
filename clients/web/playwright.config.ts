@@ -47,6 +47,12 @@ export default defineConfig({
         ALLOCATION_BLOCKED_COUNTRIES: "US,GB",
         ALLOCATION_ASSUME_COUNTRY: "NG",
         ACTIVITY_INGEST_SECRET: "fixture-activity-secret",
+        // The Fund step reaches Delora's captured answers in the fixture; the
+        // key is a placeholder no Delora server would accept.
+        DELORA_API_URL: "http://127.0.0.1:3846/delora",
+        DELORA_API_KEY: "fixture-delora-key-not-real",
+        DELORA_INTEGRATOR: "seametry-fixture",
+        FUNDING_MAX_ATOMS: "500000000",
         HELIUS_SENDER_URL: "",
         HALL_DEMO_FUNDER_SECRET_KEY: "",
         HALL_DEMO_ISSUER_SEED: "",

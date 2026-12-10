@@ -31,6 +31,12 @@ var FunnelKinds = map[string]bool{
 	"signature_declined":  true,
 	"signature_failed":    true,
 	"sheet_abandoned":     true,
+
+	"fund_opened":              true,
+	"fund_quote_shown":         true,
+	"fund_signature_requested": true,
+	"fund_signature_declined":  true,
+	"fund_sent":                true,
 }
 
 // Report is the activity record's writer. *pgxpool.Pool satisfies db.

@@ -67,7 +67,7 @@ async function refuseUnfunded(
   const symbol = lot.instrument.symbol ?? mint;
   const usdcHeld = tokenAmount(usdcAccount?.data);
   if (usdcHeld < inAtoms) {
-    throw new Refusal(402, `This wallet holds ${formatAmount(usdcHeld, 6)} USDC; buying ${symbol} spends ${formatAmount(inAtoms, 6)} USDC.`);
+    throw new Refusal(402, `This wallet holds ${formatAmount(usdcHeld, 6)} USDC; buying ${symbol} spends ${formatAmount(inAtoms, 6)} USDC.`, { shortfall: { asset: "USDC", atoms: (inAtoms - usdcHeld).toString() } });
   }
   let rent = 0n;
   if (!lotAccount) {
@@ -78,7 +78,7 @@ async function refuseUnfunded(
   const held = BigInt(walletAccount?.lamports ?? 0);
   if (held < needed) {
     const opening = rent > 0n ? `${formatAmount(rent, 9)} SOL to open its ${symbol} account (returned if that account is closed) and ` : "";
-    throw new Refusal(402, `Add at least ${formatAmount(needed - held, 9)} SOL. Buying ${symbol} needs ${formatAmount(needed, 9)} SOL: ${opening}${formatAmount(needed - rent, 9)} SOL in network fees. This wallet holds ${formatAmount(held, 9)} SOL, and fees and new accounts are paid in SOL, not USDC.`);
+    throw new Refusal(402, `Add at least ${formatAmount(needed - held, 9)} SOL. Buying ${symbol} needs ${formatAmount(needed, 9)} SOL: ${opening}${formatAmount(needed - rent, 9)} SOL in network fees. This wallet holds ${formatAmount(held, 9)} SOL, and fees and new accounts are paid in SOL, not USDC.`, { shortfall: { asset: "SOL", atoms: (needed - held).toString() } });
   }
   return needed;
 }
@@ -418,7 +418,7 @@ export async function prepareBatch(
   const usdcAccount = getAssociatedTokenAddressSync(new PublicKey(USDC_MINT), wallet, false, new PublicKey(USDC_TOKEN_PROGRAM));
   const held = tokenAmount((await connection.getAccountInfo(usdcAccount, "confirmed"))?.data);
   if (held < requested) {
-    throw new Refusal(402, "This wallet holds " + formatAmount(held, 6) + " USDC; the Allocation requires " + formatAmount(requested, 6) + " USDC.");
+    throw new Refusal(402, "This wallet holds " + formatAmount(held, 6) + " USDC; the Allocation requires " + formatAmount(requested, 6) + " USDC.", { shortfall: { asset: "USDC", atoms: (requested - held).toString() } });
   }
 
   const prepared = await Promise.all(legs.map((leg) => prepareLeg(config, walletText, leg.mint, leg.inAtoms, planMints)));
@@ -427,7 +427,7 @@ export async function prepareBatch(
   const solNeeded = prepared.reduce((sum, leg) => sum + BigInt(leg.solNeededLamports ?? "0"), 0n);
   const solHeld = BigInt(await connection.getBalance(wallet, "confirmed"));
   if (solHeld < solNeeded) {
-    throw new Refusal(402, `Add at least ${formatAmount(solNeeded - solHeld, 9)} SOL, or buy fewer constituents. The ${prepared.length} purchases need ${formatAmount(solNeeded, 9)} SOL together, for new token accounts (returned if closed) and network fees; this wallet holds ${formatAmount(solHeld, 9)} SOL, and those are paid in SOL, not USDC.`);
+    throw new Refusal(402, `Add at least ${formatAmount(solNeeded - solHeld, 9)} SOL, or buy fewer constituents. The ${prepared.length} purchases need ${formatAmount(solNeeded, 9)} SOL together, for new token accounts (returned if closed) and network fees; this wallet holds ${formatAmount(solHeld, 9)} SOL, and those are paid in SOL, not USDC.`, { shortfall: { asset: "SOL", atoms: (solNeeded - solHeld).toString() } });
   }
   return prepared;
 }

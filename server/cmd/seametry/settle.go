@@ -36,13 +36,31 @@ func settlementsForAlert(settled []execution.Settlement) []alert.Settlement {
 	return out
 }
 
-// settle runs beside the Gateway until ctx ends: it settles sent legs
-// against the chain, tells the team about any worth a look, and once a day
-// deletes funnel steps past their retention.
-func settle(ctx context.Context, report *execution.Report, chain execution.Chain, feeWallet string, notices *alert.Notices) {
+func fundingsForAlert(stuck []execution.StuckFunding) []alert.StuckFunding {
+	out := make([]alert.StuckFunding, 0, len(stuck))
+	for _, s := range stuck {
+		out = append(out, alert.StuckFunding{Wallet: s.Wallet, Purpose: s.Purpose, SourceChain: s.SourceChain, Adapter: s.Adapter, SourceTxHash: s.SourceTxHash, SubmittedAt: s.SubmittedAt})
+	}
+	return out
+}
+
+// settleChain is what the settle loop reads from Solana; *solana.Client is one.
+type settleChain interface {
+	execution.Chain
+	execution.FundingChain
+}
+
+// settle runs beside the Gateway until ctx ends: it settles sent legs and
+// Fund step fundings against the chain, tells the team about any worth a
+// look, and once a day deletes funnel steps past their retention.
+func settle(ctx context.Context, report *execution.Report, chain settleChain, feeWallet string, notices *alert.Notices) {
 	ticker := time.NewTicker(settleEvery)
 	defer ticker.Stop()
 	var forgotten time.Time
+	// feeSkippedSince is held in memory: a restart can count a pass's
+	// fee-skipped quotes again or miss those between the last pass and the
+	// restart, which costs at most one repeated or missing notice.
+	feeSkippedSince := time.Now()
 	for {
 		select {
 		case <-ctx.Done():
@@ -59,6 +77,19 @@ func settle(ctx context.Context, report *execution.Report, chain execution.Chain
 			if err := notices.Settlements(ctx, settlementsForAlert(settled)); err != nil {
 				slog.Warn("seametry: keeping a settlements notice", "error", err.Error())
 			}
+		}
+		stuck, err := report.ReconcileFundings(ctx, chain, now)
+		if err != nil {
+			slog.Warn("seametry: settling fundings", "error", err.Error())
+		}
+		skipped, err := report.FeeSkippedBetween(ctx, feeSkippedSince, now)
+		if err != nil {
+			slog.Warn("seametry: counting fee-skipped fundings", "error", err.Error())
+		} else {
+			feeSkippedSince = now
+		}
+		if err := notices.Fundings(ctx, fundingsForAlert(stuck), skipped); err != nil {
+			slog.Warn("seametry: keeping a fundings notice", "error", err.Error())
 		}
 		if now.Sub(forgotten) >= 24*time.Hour {
 			deleted, err := report.ForgetFunnelBefore(ctx, now.AddDate(0, -funnelRetention, 0))

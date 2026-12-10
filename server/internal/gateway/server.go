@@ -23,6 +23,7 @@ type Server struct {
 	HallEvidenceDir string
 	Receipts        ReceiptLedger
 	Activity        ActivityReport
+	Fundings        FundingReport
 	Feedback        FeedbackDesk
 	OptIns          EmailOptIns
 	AdminRecord     AdminRecord

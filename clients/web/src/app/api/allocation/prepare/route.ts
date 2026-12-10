@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   try {
     return NextResponse.json(await prepareLeg(configured.config, body.wallet, body.mint, BigInt(body.usdcAtoms), planMints));
   } catch (error) {
-    if (error instanceof Refusal) return NextResponse.json({ error: error.message }, { status: error.status });
+    if (error instanceof Refusal) return NextResponse.json({ error: error.message, ...(error.detail.shortfall ? { shortfall: error.detail.shortfall } : {}) }, { status: error.status });
     return NextResponse.json({ error: error instanceof Error ? error.message : "Preparing the leg failed." }, { status: 500 });
   }
 }
