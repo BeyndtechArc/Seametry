@@ -305,7 +305,6 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   const sheet = page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true });
   const fundWallet = sheet.getByRole("button", { name: "Fund wallet" });
   await expect(fundWallet).toBeVisible();
-  await sheet.screenshot({ path: "/workspace/seametry-delora-logs/standalone-fund-button.png" });
   await fundWallet.click();
 
   const dialog = page.getByRole("dialog", { name: "Fund wallet" });
@@ -318,7 +317,6 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "25000000" });
   await expect(dialog).toContainText("24.900000 USDC");
-  await dialog.screenshot({ path: "/workspace/seametry-delora-logs/standalone-fund-dialog.png" });
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
   await page.clock.runFor(16_000);
