@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { LotMark, QuietLink, RouteAction } from "@seametry/ui";
+import { fundConfig } from "@/lib/fund/config";
 import { findAllocationIndex } from "@/lib/allocation/indexes";
 import { allocationOffer, purchasesUnavailable } from "@/lib/allocation/offer";
 import { logoOfSymbol } from "@/lib/instrument-identity";
@@ -84,6 +85,7 @@ export default async function BasketDetailPage({ params, searchParams }: { param
             offered={offered}
             refused={refused}
             unavailable={unavailable}
+            fundingOffered={"config" in fundConfig()}
             initialSelected={admitted.map((lot) => lot.mint)}
             initialAmount={amount ?? ""}
             template={{ id: basket.id, name: basket.name, complete }}

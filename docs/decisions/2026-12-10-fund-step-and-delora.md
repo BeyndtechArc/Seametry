@@ -100,3 +100,19 @@ without a key (`shared/fixtures/delora/`), the status shape from its
 documentation, and a scripted EVM wallet in Playwright. No transaction was
 sent on any chain. The first real funding is a small Base to Solana transfer
 Storm signs himself before this is merged.
+
+## A standalone "Fund wallet", 10 December 2026
+
+The same Fund step can now be opened without a shortfall, from "Fund wallet"
+under "Receiving wallet" on the Allocation order sheet (beside the steps on a
+wide screen, inside the Buy step on a phone). The holder chooses USDC or SOL
+for fees and types the amount to arrive. The quote, checks, signed terms,
+records and arrival check are the ones the 402 path uses. Once the funds
+arrive, the sheet offers "Close Fund wallet" and the header's wallet balances
+are read again; no buy starts. The button is shown only when the deployment
+has every variable the Fund step needs, the same check that makes
+`/api/fund/quote` answer 503.
+
+The funnel records `fund_opened` for both ways in. The funnel schema has no
+field for where a step was opened (its `raw_kind` is only for unrecognised
+kinds), so standalone and shortfall openings are not told apart yet.

@@ -282,3 +282,85 @@ test("declining the transfer in the EVM wallet says nothing was sent, and Adjust
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Buy Prime Seven" }).getByLabel("USDC to spend")).toBeFocused();
 });
+
+test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typed USDC amount and closes once it arrived, without buying", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let prepares = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/allocation/prepare")) prepares += 1; });
+  const funnelKinds: string[] = [];
+  await page.route("**/api/activity/funnel", (route) => {
+    for (const event of (route.request().postDataJSON() as { events: { kind: string }[] }).events) funnelKinds.push(event.kind);
+    return route.fulfill({ status: 204 });
+  });
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: { ...fixtureQuote, minOut: "24900000", expectedOut: "24950000", amount: "25100000" } }); });
+  await page.route("**/api/fund/submitted", (route) => route.fulfill({ json: { recorded: true } }));
+  await page.route("**/api/fund/status", (route) => route.fulfill({ json: { state: "arrived", arrived: "25000000", balance: "25.000000" } }));
+  await page.clock.install();
+
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  const sheet = page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true });
+  const fundWallet = sheet.getByRole("button", { name: "Fund wallet" });
+  await expect(fundWallet).toBeVisible();
+  await sheet.screenshot({ path: "/workspace/seametry-delora-logs/standalone-fund-button.png" });
+  await fundWallet.click();
+
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("4vJ9JU");
+  await dialog.getByLabel("Amount to arrive").fill("25");
+  await page.clock.runFor(500);
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await dialog.getByRole("button", { name: "USDC on Base" }).click();
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "25000000" });
+  await expect(dialog).toContainText("24.900000 USDC");
+  await dialog.screenshot({ path: "/workspace/seametry-delora-logs/standalone-fund-dialog.png" });
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
+  await page.clock.runFor(16_000);
+  await expect(dialog).toContainText("25.000000 USDC arrived in your Solana wallet");
+  await expect(dialog.getByRole("button", { name: "Continue to buy" })).toHaveCount(0);
+
+  const balanceReads = page.waitForRequest((request) => request.url().includes("/api/wallet/balances"));
+  await dialog.getByRole("button", { name: "Close Fund wallet" }).click();
+  await expect(dialog).toHaveCount(0);
+  await balanceReads;
+  expect(prepares).toBe(0);
+  expect(funnelKinds).toContain("fund_opened");
+});
+
+test("Fund wallet can top up SOL for fees, and a missing or zero amount is refused before any quote", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let quotes = 0;
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => {
+    quotes += 1;
+    asked = route.request().postDataJSON();
+    return route.fulfill({ json: { ...fixtureQuote, purpose: "gas", dest: { ...fixtureQuote.dest, symbol: "SOL", decimals: 9 }, minOut: "5000000", expectedOut: "5100000" } });
+  });
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  await page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true }).getByRole("button", { name: "Fund wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByText("Type how much USDC should arrive.")).toBeVisible();
+  expect(quotes).toBe(0);
+
+  await dialog.getByRole("button", { name: "SOL for fees" }).click();
+  await dialog.getByLabel("Amount to arrive").fill("0");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByText("The amount to arrive must be more than zero.")).toBeVisible();
+  expect(quotes).toBe(0);
+
+  await dialog.getByLabel("Amount to arrive").fill("0.005");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ purpose: "gas", targetAtoms: "5000000" });
+  await expect(dialog).toContainText("0.005000000 SOL");
+});

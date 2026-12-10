@@ -7,6 +7,7 @@ import { firstAmount, grossUp, sizeFunding } from "../src/lib/fund/sizing";
 import { fundingState, vendorCheckDue } from "../src/lib/fund/state";
 import { encodeAllowance, encodeApprove, hexQuantity } from "../src/lib/fund/evm";
 import { feeBpsOf } from "../src/lib/fund/fee";
+import { arrivalTarget } from "../src/lib/fund/arrival";
 
 // Pure rules only: no build, no wallet, no network. Every quote here is a
 // real Delora response captured from the public API with no key
@@ -245,4 +246,14 @@ test("the funding fee is read as whole basis points, 0.05% by default, and refus
   expect(feeBpsOf("0.00055")).toHaveProperty("refused");
   expect(feeBpsOf("0.2")).toHaveProperty("refused");
   expect(feeBpsOf("5%")).toHaveProperty("refused");
+});
+
+test("a typed amount to arrive becomes atoms of the asset's scale, and what is not an amount is refused", () => {
+  expect(arrivalTarget("25", "USDC")).toEqual({ atoms: "25000000" });
+  expect(arrivalTarget("1,250.5", "USDC")).toEqual({ atoms: "1250500000" });
+  expect(arrivalTarget("0.005", "SOL")).toEqual({ atoms: "5000000" });
+  expect(arrivalTarget("", "USDC")).toEqual({ refused: "Type how much USDC should arrive." });
+  expect(arrivalTarget("0", "SOL")).toEqual({ refused: "The amount to arrive must be more than zero." });
+  expect(arrivalTarget("abc", "USDC")).toHaveProperty("refused");
+  expect(arrivalTarget("0.0000001", "USDC")).toEqual({ refused: 'This asset carries 6 decimal places; "0.0000001" has 7.' });
 });

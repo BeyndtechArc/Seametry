@@ -8,7 +8,7 @@ import { Icon } from "@seametry/ui/icons";
 import { Banner } from "@seametry/ui/banner";
 import { Id } from "@seametry/ui/id";
 import { Identity } from "@seametry/ui/list";
-import { ProcessDialog } from "@seametry/ui/modal-sheet";
+import { ModalSheet, ProcessDialog } from "@seametry/ui/modal-sheet";
 import { describeSplit, formatAmount, parseAmount, splitByWeights, splitEvenly } from "@/lib/amount";
 import type { PreparedLeg } from "@/lib/allocation/execution";
 import type { OfferedLot, RefusedLot } from "@/lib/allocation/offer";
@@ -18,6 +18,7 @@ import { approveAndSend, NotSent } from "@/lib/execution/run";
 import { firstTouchFor, firstTouchSent } from "@/lib/first-touch";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
+import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
 import { FundStep } from "./fund";
 import styles from "./allocation.module.css";
 
@@ -124,12 +125,15 @@ function OrderSummary({
   fee,
   feeBps,
   wallet,
+  onFundWallet,
 }: {
   selectedSymbols: string[];
   total: string;
   fee: string;
   feeBps: number;
   wallet?: string;
+  /** Opens the standalone Fund wallet dialog; absent when this deployment has no Delora key. */
+  onFundWallet?: () => void;
 }) {
   return (
     <div className={styles.orderSummary}>
@@ -179,6 +183,7 @@ function OrderSummary({
       <section className={styles.orderDestination} aria-label="Receiving wallet">
         <h3>Receiving wallet</h3>
         {wallet ? <code>{wallet}</code> : <p>Connect the receiving wallet from the header. Connecting buys nothing.</p>}
+        {wallet && onFundWallet ? <QuietAction type="button" onClick={onFundWallet}>Fund wallet</QuietAction> : null}
       </section>
     </div>
   );
@@ -193,10 +198,13 @@ export function AllocationFlow({
   initialWeights,
   template,
   fixedTemplate = false,
+  fundingOffered = false,
 }: {
   offered: OfferedLot[];
   refused: RefusedLot[];
   unavailable?: string;
+  /** The deployment has every variable the Fund step needs (fund/config.ts); without it no "Fund wallet" is offered. */
+  fundingOffered?: boolean;
   initialSelected: string[];
   initialAmount: string;
   /** Whole-percent weights by mint; absent means an equal split. */
@@ -218,6 +226,13 @@ export function AllocationFlow({
   const [progressHidden, setProgressHidden] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [shortfall, setShortfall] = useState<{ reason: string; measured?: Shortfall }>();
+  const [funding, setFunding] = useState(false);
+  // Closing the standalone sheet, by its close control or after arrival, reads
+  // the wallet's balances again in the header, so what arrived is shown there.
+  const closeFunding = () => {
+    setFunding(false);
+    window.dispatchEvent(new Event(BALANCES_CHANGED));
+  };
 
   const [query, setQuery] = useState("");
   const [backing, setBacking] = useState("any");
@@ -387,6 +402,7 @@ export function AllocationFlow({
       fee={fee}
       feeBps={feeBps}
       wallet={publicKey?.toBase58()}
+      onFundWallet={fundingOffered ? () => setFunding(true) : undefined}
     />
   );
 
@@ -687,7 +703,7 @@ export function AllocationFlow({
           <FundStep
             key={`${shortfall.measured.asset}:${shortfall.measured.atoms}`}
             wallet={walletAddress}
-            shortfall={shortfall.measured}
+            entry={{ from: "shortfall", shortfall: shortfall.measured }}
             onArrived={() => {
               // The purchase is prepared again from the wallet as it now
               // stands; a further shortfall, such as SOL for fees, reopens
@@ -699,6 +715,19 @@ export function AllocationFlow({
         ) : null}
         <p>Or lower the amount so it fits what the wallet holds. Nothing was prepared and nothing left the wallet.</p>
       </ProcessDialog>
+      {walletAddress && fundingOffered ? (
+        <ModalSheet
+          open={funding}
+          onClose={closeFunding}
+          register="Funding"
+          title="Fund wallet"
+          closeLabel="Close"
+        >
+          {funding ? (
+            <FundStep wallet={walletAddress} entry={{ from: "standalone" }} onArrived={closeFunding} onClose={closeFunding} />
+          ) : null}
+        </ModalSheet>
+      ) : null}
     </div>
   );
 }

@@ -499,3 +499,8 @@
   padding: 0;
   list-style: none;
 }
+
+.fundAmount {
+  display: grid;
+  gap: var(--sm-space-3);
+}
