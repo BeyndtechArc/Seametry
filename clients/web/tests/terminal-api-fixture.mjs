@@ -293,10 +293,27 @@ function mainnetRpc(request, response) {
 // The Fund step's source balances (src/lib/fund/sources.ts), read through
 // FUND_EVM_RPC_OVERRIDE as /evm/<chain>: a JSON-RPC batch of eth_getBalance
 // and balanceOf calls, answered from what a test registered for that chain
-// and address. An unregistered address holds nothing; a chain registered as
-// down answers HTTP 503, as a public endpoint out of service would.
+// and address, or one eth_estimateGas. An unregistered address holds
+// nothing; a chain registered as down answers HTTP 503, as a public endpoint
+// out of service would; a chain registered as refusing answers every
+// estimate with that reason, as a node does for a call that would revert.
+// A quantity with a leading zero is refused as an invalid parameter, as a
+// strict node or wallet may.
 const evmBalances = new Map();
 const evmDown = new Set();
+const evmRefusals = new Map();
+
+function evmAnswer(chain, { id, method, params }) {
+  if (method === "eth_estimateGas") {
+    if (/^0x(0[0-9a-fA-F]|$)/.test(params[0].value ?? "0x0")) return { jsonrpc: "2.0", id, error: { code: -32602, message: "Missing or invalid parameters." } };
+    const refusal = evmRefusals.get(chain);
+    return refusal ? { jsonrpc: "2.0", id, error: { code: 3, message: refusal } } : { jsonrpc: "2.0", id, result: "0x5208" };
+  }
+  const address = (method === "eth_getBalance" ? params[0] : "0x" + params[0].data.slice(-40)).toLowerCase();
+  const held = evmBalances.get(`${chain}:${address}`) ?? { native: "0", tokens: {} };
+  const atoms = method === "eth_getBalance" ? held.native : held.tokens[params[0].to.toLowerCase()] ?? "0";
+  return { jsonrpc: "2.0", id, result: "0x" + BigInt(atoms).toString(16) };
+}
 
 function evmRpc(chain, request, response) {
   readJson(request, (calls) => {
@@ -304,12 +321,7 @@ function evmRpc(chain, request, response) {
       writeJson(response, 503, { error: "fixture: this chain's endpoint is down" });
       return;
     }
-    writeJson(response, 200, calls.map(({ id, method, params }) => {
-      const address = (method === "eth_getBalance" ? params[0] : "0x" + params[0].data.slice(-40)).toLowerCase();
-      const held = evmBalances.get(`${chain}:${address}`) ?? { native: "0", tokens: {} };
-      const atoms = method === "eth_getBalance" ? held.native : held.tokens[params[0].to.toLowerCase()] ?? "0";
-      return { jsonrpc: "2.0", id, result: "0x" + BigInt(atoms).toString(16) };
-    }));
+    writeJson(response, 200, Array.isArray(calls) ? calls.map((call) => evmAnswer(chain, call)) : evmAnswer(chain, calls));
   });
 }
 
@@ -382,6 +394,10 @@ const server = createServer((request, response) => {
       evmBalances.set(`${chain}:${address.toLowerCase()}`, { native, tokens: Object.fromEntries(Object.entries(tokens).map(([token, atoms]) => [token.toLowerCase(), atoms])) });
       writeJson(response, 200, { chain, address });
     });
+    return;
+  }
+  if (path === "/fixture/evm-refuse" && request.method === "POST") {
+    readJson(request, ({ chain, reason }) => { if (reason) evmRefusals.set(chain, reason); else evmRefusals.delete(chain); writeJson(response, 200, { chain, reason }); });
     return;
   }
   if (path === "/fixture/evm-down" && request.method === "POST") {

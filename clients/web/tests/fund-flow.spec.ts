@@ -193,8 +193,8 @@ test("the built browser code names neither Delora's key variable nor its API ori
  * after a switch, no allowance until an approval, receipts at once. Every
  * request is kept on window.__evmRequests for the test to read.
  */
-async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms = "1000000000", nativeWei = "1000000000000000", refuseRun }: { declineSend?: boolean; tokenAtoms?: string; nativeWei?: string; refuseRun?: string } = {}) {
-  await page.addInitScript(({ sender, declines, token, native, refusal }) => {
+async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms = "1000000000", nativeWei = "1000000000000000" }: { declineSend?: boolean; tokenAtoms?: string; nativeWei?: string } = {}) {
+  await page.addInitScript(({ sender, declines, token, native }) => {
     const requests: { method: string; params?: unknown[] }[] = [];
     (window as unknown as { __evmRequests: typeof requests }).__evmRequests = requests;
     let chain = "0x1";
@@ -209,11 +209,13 @@ async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms =
           // balanceOf answers the token balance; the only other call is allowance.
           case "eth_call": return "0x" + ((params![0] as { data: string }).data.startsWith("0x70a08231") ? BigInt(token) : allowed).toString(16).padStart(64, "0");
           case "eth_getBalance": return "0x" + BigInt(native).toString(16);
-          // As Phantom answers a call its node refuses: a bare message on top, the node's reason underneath.
-          case "eth_estimateGas": if (refusal) throw Object.assign(new Error("Unexpected error"), { code: -32603, data: { message: refusal } }); return "0x5208";
+          // As Phantom answered the Fund step's estimate on Base (11 December 2026).
+          case "eth_estimateGas": throw Object.assign(new Error("Missing or invalid parameters."), { code: -32000 });
           case "eth_getTransactionReceipt": return { status: "0x1" };
           case "eth_sendTransaction": {
-            const tx = params![0] as { data: string };
+            const tx = params![0] as { data: string; value: string };
+            // A strict wallet refuses a quantity with a leading zero, such as the "0x00" Delora's calldata carries.
+            if (/^0x(0[0-9a-fA-F]|$)/.test(tx.value)) throw Object.assign(new Error("Missing or invalid parameters."), { code: -32000 });
             if (tx.data.startsWith("0x095ea7b3")) { allowed = BigInt("0x" + tx.data.slice(74)); return "0x" + "11".repeat(32); }
             if (declines) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
             return "0x" + "22".repeat(32);
@@ -224,7 +226,7 @@ async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms =
     };
     const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info: { uuid: "fixture-evm", name: "Fixture EVM", icon: "", rdns: "test.fixture" }, provider }) }));
     window.addEventListener("eip6963:requestProvider", announce);
-  }, { sender: SENDER, declines: declineSend, token: tokenAtoms, native: nativeWei, refusal: refuseRun });
+  }, { sender: SENDER, declines: declineSend, token: tokenAtoms, native: nativeWei });
 }
 
 const fixtureQuote = {
@@ -391,7 +393,9 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
 
   await expect(dialog.getByLabel("How funding works")).toBeVisible();
   await expect(dialog.getByText("Powered by Delora")).toBeVisible();
-  await expect(dialog.getByLabel("Amount to send")).toHaveAttribute("placeholder", "Set by the quote");
+  // The side not typed stays empty until the quote states it (Storm, 11 December 2026).
+  await expect(dialog.getByLabel("Amount to send")).not.toHaveAttribute("placeholder");
+  await expect(dialog.getByLabel("Amount to send")).toHaveValue("");
   await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("4vJ9JU");
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
   await expect(dialog.getByRole("region", { name: "You send" })).toContainText("0xd8dA");
@@ -481,19 +485,45 @@ test("a transfer larger than what the EVM wallet holds is stopped before any app
   expect(requests.filter((entry) => entry.method === "eth_sendTransaction")).toHaveLength(0);
 });
 
-test("a transfer the chain would refuse is not offered to the wallet, and the node's reason replaces the wallet's bare Unexpected error", async ({ page }) => {
+test("a transfer the chain would refuse is not offered to the wallet, the chain is asked on the server, and the wallet is never asked to estimate", async ({ page }) => {
   await registerTestWallet(page, { trusted: true });
-  await registerEvmWallet(page, { refuseRun: "execution reverted: ERC20: transfer amount exceeds balance" });
+  await registerEvmWallet(page);
   await page.route("**/api/fund/quote", (route) => route.fulfill({ json: fixtureQuote }));
+  const asked: unknown[] = [];
+  await page.route("**/api/fund/preflight", async (route) => {
+    asked.push(route.request().postDataJSON());
+    await route.fulfill({ json: { refused: "execution reverted: ERC20: transfer amount exceeds balance", source: "mainnet.base.org" } });
+  });
   const dialog = await openFundWallet(page);
   await dialog.getByLabel("Amount to arrive").fill("4");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   await dialog.getByRole("button", { name: "Approve and send" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Base would refuse this transfer as quoted, so your wallet was not asked to sign it: execution reverted: ERC20: transfer amount exceeds balance (wallet error -32603). No funds left your wallet.");
-  await expect(dialog.getByRole("alert")).not.toContainText("Unexpected error");
+  await expect(dialog.getByRole("alert")).toContainText("Base would refuse this transfer as quoted, so your wallet was not asked to sign it: execution reverted: ERC20: transfer amount exceeds balance (asked through mainnet.base.org). No funds left your wallet.");
+  expect(asked).toEqual([{ approval: fixtureQuote.approval, call: fixtureQuote.call }]);
   const requests = await page.evaluate(() => (window as unknown as { __evmRequests: { method: string; params?: unknown[] }[] }).__evmRequests);
+  expect(requests.map((entry) => entry.method)).not.toContain("eth_estimateGas");
   // The approval went out; the transfer the node refused did not.
   expect(requests.filter((entry) => entry.method === "eth_sendTransaction").map((entry) => (entry.params![0] as { data: string }).data.slice(0, 10))).toEqual(["0x095ea7b3"]);
+});
+
+test("the preflight asks the source chain about the call this server quoted, from the address it was quoted for, and nothing else", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "0");
+  const quote = await (await request.post("/api/fund/quote", { data: quoteBody(wallet) })).json();
+  // Delora's calldata carries value as "0x00"; the fixture node refuses that form, so a run proves it was rewritten.
+  expect(quote.call.value).toBe("0x00");
+  expect(await (await request.post("/api/fund/preflight", { data: { approval: quote.approval, call: quote.call } })).json()).toEqual({ runs: true, source: "127.0.0.1:3846" });
+  await request.post(`${FIXTURE}/fixture/evm-refuse`, { data: { chain: "base", reason: "execution reverted: ERC20: transfer amount exceeds allowance" } });
+  try {
+    expect(await (await request.post("/api/fund/preflight", { data: { approval: quote.approval, call: quote.call } })).json()).toEqual({ refused: "execution reverted: ERC20: transfer amount exceeds allowance", source: "127.0.0.1:3846" });
+  } finally {
+    await request.post(`${FIXTURE}/fixture/evm-refuse`, { data: { chain: "base" } });
+  }
+  const other = await request.post("/api/fund/preflight", { data: { approval: quote.approval, call: { ...quote.call, to: SENDER } } });
+  expect(other.status()).toBe(403);
+  expect((await other.json()).error).toBe("This call is not the one the quote's approval was signed for.");
+  expect((await request.post("/api/fund/preflight", { data: { approval: quote.approval.slice(0, -2) + "xx", call: quote.call } })).status()).toBe(403);
+  expect((await request.post("/api/fund/preflight", { data: { approval: quote.approval } })).status()).toBe(400);
 });
 
 test("the header's wallet menu offers Fund wallet on mainnet, opening the same sheet, and closing it reads the balances again", async ({ page }) => {
