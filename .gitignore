@@ -37,3 +37,7 @@ coverage.txt
 # repository is public and these are not ours to publish.
 /seametry-leads-*.json
 /colosseum-leads*.csv
+
+# The brand kit, drawn by the build from logo.svg, the fonts and the tokens
+# (clients/web/scripts/brand-kit.mjs). Run: npm run brand --workspace=clients/web
+/clients/web/public/brand/

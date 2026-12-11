@@ -764,7 +764,7 @@ test("secondary action glyphs carry no ink block, primary actions keep their pre
 
 test("no page scrolls sideways on a 320px phone", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
-  for (const path of ["/", "/app", "/app/baskets", "/app/baskets/build", "/app/allocation", "/app/alloys", "/app/alloys/storm", "/app/instruments", "/docs", "/docs/how-it-works", "/docs/papers/the-exit", "/sign-in", "/docs/the-key"]) {
+  for (const path of ["/", "/app", "/app/baskets", "/app/baskets/build", "/app/allocation", "/app/alloys", "/app/alloys/storm", "/app/instruments", "/docs", "/docs/how-it-works", "/docs/papers/the-exit", "/sign-in", "/docs/the-key", "/brand"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     // scrollWidth, not a visible scrollbar: the root hides horizontal overflow,
     // which stops a scrollbar but not a finger dragging the page sideways.

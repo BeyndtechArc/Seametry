@@ -632,5 +632,25 @@
       },
       "$type": "color"
     }
+  },
+  "brand": {
+    "$type": "color",
+    "$description": "The house mark's own inks, for the brand kit's files and its colour chips, never for interface chrome. clients/web/scripts/brand-kit.mjs refuses a public/logo.svg drawn in any other colour, so a redrawn mark and these values cannot part.",
+    "green": {
+      "$value": "#98AD39",
+      "$description": "The keys and discs. The same value as accent.touch."
+    },
+    "violet": {
+      "$value": "#9370AC",
+      "$description": "The bands, collars and key tips."
+    },
+    "ink": {
+      "$value": "#000000",
+      "$description": "The drawing's outline, and the black one-colour mark."
+    },
+    "white": {
+      "$value": "#FFFFFF",
+      "$description": "The white one-colour mark and the reversed wordmark."
+    }
   }
 }

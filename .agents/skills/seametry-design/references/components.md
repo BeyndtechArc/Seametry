@@ -305,6 +305,19 @@ A hairline, `line.rule`, 0.5px on high-density screens. The primary structural d
 ### Changelog entry
 **Anatomy:** relative date, title, one sentence, link. Dates are real.
 
+### Asset specimen
+**Answers:** which file of the brand kit do I take for this ground and this tool?
+**Anatomy:** a preview of the file on the ground it is made for, fixed with `data-sm-theme` so a file for the dark ground shows on the touchstone in either mode, edged by one `line.strong` hairline; the file family's name; one sentence on what it is for; then one link per file, SVG first and each PNG by its size, as small sheet chips in `accent.touchText` that rise to primary text when pointed at.
+**States:** default, hover and keyboard focus on each file link. No loading or empty state: the build draws every file the catalogue lists or fails.
+**Data:** one entry of `clients/web/src/lib/brand-kit.mjs`, which the generator also reads, so the page links only files the build drew.
+**Rules:** every link downloads, and its accessible name says the family, the format and the size, since "PNG 512" alone repeats across the page. Never a picture of a screen.
+
+### Colour chip
+**Answers:** which value reproduces this colour of the mark?
+**Anatomy:** a chip of the colour at chip size, never larger, with a `line.strong` hairline so a light chip holds its edge; the colour's name; its job; its HEX and RGB in the digest face.
+**Data:** the token that holds the value, read from `@seametry/ui/tokens`, so no colour is written twice.
+**Rules:** a specimen of the mark's ink, not a touchable thing, which is why a green chip is allowed beside the rule that green means touchable. No print conversion without a measured profile.
+
 ### Definition
 **Anatomy:** term in display serif, one-sentence definition, "Where you meet it" link, related terms.
 
@@ -461,7 +474,7 @@ Copyable prompts and endpoints, the machine-readable site version, the API refer
 
 ### Register footer
 **Answers:** what can I try for myself, and where are the few things not linked elsewhere?
-**Anatomy:** it opens on its scene, the Hall bench, in a band of the sheet across the whole window; then one line of links (the Key, the exit paper, source, API contract, Send feedback, terms, privacy policy) as one segmented group on the sheet, as the House rail sets its routes, in tertiary text that rises to full ink on a raised chip only when pointed at, Seametry's accounts elsewhere (X) as Icon buttons at its end; then the Closing wordmark, which ends the page. Nothing is written over or under it (Storm, 24 October 2026). It takes little height and reads quiet (Storm, 24 October 2026). The team's address is not shown (Storm, 24 October 2026); Send feedback reaches the team, and its page names the address if a message cannot be sent. Destinations the House rail or the app already carry (Docs, How it works, Thesis, Open app, Allocation, Alloys) are not repeated here (Storm, 24 October 2026). The X glyph alone, labelled with the account's name for assistive technology and as a tooltip, never a written handle beside it.
+**Anatomy:** it opens on its scene, the Hall bench, in a band of the sheet across the whole window; then one line of links (the Key, the exit paper, source, API contract, Brand kit, Send feedback, terms, privacy policy) as one segmented group on the sheet, as the House rail sets its routes, in tertiary text that rises to full ink on a raised chip only when pointed at, Seametry's accounts elsewhere (X) as Icon buttons at its end; then the Closing wordmark, which ends the page. Nothing is written over or under it (Storm, 24 October 2026). It takes little height and reads quiet (Storm, 24 October 2026). The team's address is not shown (Storm, 24 October 2026); Send feedback reaches the team, and its page names the address if a message cannot be sent. Destinations the House rail or the app already carry (Docs, How it works, Thesis, Open app, Allocation, Alloys) are not repeated here (Storm, 24 October 2026). The X glyph alone, labelled with the account's name for assistive technology and as a tooltip, never a written handle beside it.
 **Rules:** every item is a real destination. A new link earns its place only if no other route on the page reaches it.
 
 ### Hall bench

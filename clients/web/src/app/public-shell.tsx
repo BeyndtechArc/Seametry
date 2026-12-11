@@ -24,6 +24,7 @@ export function PublicShell({
           { label: "The exit", href: "/docs/papers/the-exit" },
           { label: "Source", href: "https://github.com/BeyndtechArc/Seametry" },
           { label: "API contract", href: "https://github.com/BeyndtechArc/Seametry/blob/main/contracts/openapi/openapi.yaml" },
+          { label: "Brand kit", href: "/brand" },
           { label: "Send feedback", href: "/feedback" },
           { label: "Terms", href: "/terms" },
           { label: "Privacy policy", href: "/privacy-policy" },
