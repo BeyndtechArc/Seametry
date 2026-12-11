@@ -5,10 +5,11 @@ import { Connection, PublicKey, type VersionedTransaction } from "@solana/web3.j
 import { AnchorProvider } from "@coral-xyz/anchor";
 import { useAnchorWallet, useWallet } from "@solana/wallet-adapter-react";
 import { ActionBar, BarFigure, ContinueAction, Field, Key, QuietAction, StepRegister, StepTrack, type RegisterStep } from "@seametry/ui";
+import { QuickAmounts } from "@seametry/ui/asset-select";
 import type { IconName } from "@seametry/ui/icons";
 import { ModalSheet, ProcessDialog, ProcessOutcome } from "@seametry/ui/modal-sheet";
 import { buildDelivery, buildMelt, buildStrike, readClaim, type ClaimLeg } from "@/lib/alloys/hall-transactions";
-import { formatAmount, parseAmount } from "@/lib/amount";
+import { formatAmount, parseAmount, quickChoices } from "@/lib/amount";
 import { alloyIdentity, legIdentity } from "@/lib/alloys/records";
 import { DEVNET_RPC_ENDPOINT, REGISTER_HALL_PROGRAM_ID, SHARE_DECIMALS } from "@/lib/hall/constants";
 import { ownerTokenAccount } from "@/lib/hall/pda";
@@ -317,11 +318,7 @@ export function AlloyActions({ alloy, onChanged }: { alloy: Alloy; onChanged: ()
       </div> : <div className={styles.actionCard}>
         <p>{shares !== undefined && connected ? `You hold ${formatAmount(shares, SHARE_DECIMALS)} shares. ` : ""}Return shares and take every stock back. A stock its issuer holds back stays in your Claim.</p>
         <Field id="melt-shares" label="Shares to Melt" inputMode="decimal" value={meltTyped} onChange={(event) => { setMeltReady(undefined); setMeltTyped(event.target.value); }} message={"refused" in meltAmount ? meltAmount.refused : undefined} invalid={"refused" in meltAmount} />
-        {shares !== undefined && shares > 0n ? <div className={styles.shareShortcuts}>
-          <QuietAction type="button" onClick={() => { setMeltReady(undefined); setMeltTyped(formatAmount(shares / 4n, SHARE_DECIMALS).replace(/,/g, "")); }}>Use 25%</QuietAction>
-          <QuietAction type="button" onClick={() => { setMeltReady(undefined); setMeltTyped(formatAmount(shares / 2n, SHARE_DECIMALS).replace(/,/g, "")); }}>Use 50%</QuietAction>
-          <QuietAction type="button" onClick={() => { setMeltReady(undefined); setMeltTyped(formatAmount(shares, SHARE_DECIMALS).replace(/,/g, "")); }}>Use max</QuietAction>
-        </div> : null}
+        {shares !== undefined && shares > 0n ? <QuickAmounts label="Melt part of your shares" choices={quickChoices(shares, SHARE_DECIMALS, (value) => { setMeltReady(undefined); setMeltTyped(value); })} /> : null}
         <QuantityTerms alloy={alloy} atoms={"atoms" in meltAmount ? meltAmount.atoms : undefined} side="melt" onReady={setMeltReady} />
         {deliverable.length > 0 ? (
           <QuietAction type="button" disabled={busy} onClick={() => void deliver()}>

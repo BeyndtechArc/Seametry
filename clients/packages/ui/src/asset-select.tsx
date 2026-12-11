@@ -178,14 +178,23 @@ export function TransferCard({ side, wallet, select, amount, message, messageId,
         {select}
         <div className={styles.amount}>{amount}</div>
       </div>
-      {balance || quick ? (
-        <div className={styles.foot}>
-          <span className={styles.balance}>{balance}</span>
-          {quick}
-        </div>
-      ) : null}
+      {balance || quick ? <AmountFoot balance={balance} quick={quick} /> : null}
       {message ? <p className={styles.message} id={messageId}>{message}</p> : null}
     </section>
+  );
+}
+
+/**
+ * components.md, Transfer card, foot line: a balance and the quick amounts
+ * that are fractions of it. Exported for an amount field outside a card, so
+ * every amount the holder types sits over the same line.
+ */
+export function AmountFoot({ balance, quick }: { balance?: ReactNode; quick?: ReactNode }) {
+  return (
+    <div className={styles.foot}>
+      <span className={styles.balance}>{balance}</span>
+      {quick}
+    </div>
   );
 }
 
@@ -233,12 +242,47 @@ export function QuickAmounts({ label, choices, disabled = false }: { label: stri
   );
 }
 
-/** Two Transfer cards with the direction cell between them: what leaves, then what arrives. */
-export function TransferCards({ send, receive }: { send: ReactNode; receive: ReactNode }) {
+/**
+ * What a balance reading shows in a Transfer card's foot line. The figure
+ * arrives already formatted with its unit; undefined means the source
+ * answered without this asset, which is "no observation", never a zero.
+ */
+export type BalanceShown =
+  | { state: "reading" }
+  | { state: "unavailable"; reason: string }
+  | { state: "read"; figure: string | undefined; source: string; observedAt: string };
+
+/**
+ * components.md, Transfer card, balance: the figure, then the time it was
+ * read; the endpoint that answered is in its title, so the figure keeps its
+ * source and age without a second line.
+ */
+export function TransferBalance({ shown }: { shown: BalanceShown }) {
+  if (shown.state === "reading") return <span>Reading balance</span>;
+  if (shown.state === "unavailable") return <span title={shown.reason}>Balance unavailable</span>;
+  if (shown.figure === undefined) return <span>Balance: no observation</span>;
+  const read = new Date(shown.observedAt);
+  return (
+    <span title={`Read through ${shown.source} at ${read.toLocaleTimeString()}`}>
+      Balance {shown.figure}, {read.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+    </span>
+  );
+}
+
+/**
+ * Two Transfer cards with the direction cell between them: what leaves, then
+ * what arrives. Given `onSwitch`, the cell is the control that swaps the two
+ * sides; without it the transfer runs one way only and the cell is a mark.
+ */
+export function TransferCards({ send, receive, onSwitch, switchDisabled = false }: { send: ReactNode; receive: ReactNode; onSwitch?: () => void; switchDisabled?: boolean }) {
   return (
     <div className={styles.pair}>
       {send}
-      <span className={styles.direction} aria-hidden="true"><Icon name="arrow-down" /></span>
+      {onSwitch ? (
+        <button type="button" className={styles.direction} aria-label="Switch direction" disabled={switchDisabled} onClick={onSwitch}><Icon name="switch" /></button>
+      ) : (
+        <span className={styles.direction} aria-hidden="true"><Icon name="arrow-down" /></span>
+      )}
       {receive}
     </div>
   );

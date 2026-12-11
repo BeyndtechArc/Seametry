@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { Keypair, PublicKey, SystemProgram, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
-import { describeSplit, formatAmount, formatBalance, parseAmount, splitByWeights, splitEvenly } from "../src/lib/amount";
+import { describeSplit, formatAmount, formatBalance, parseAmount, quickChoices, splitByWeights, splitEvenly } from "../src/lib/amount";
 import { admissions, isAdmitted, partitionAdmissions } from "../src/lib/allocation/admissions";
 import { findAllocationIndex } from "../src/lib/allocation/indexes";
 import { messageDigest, openApproval, signApproval, type ApprovalTerms } from "../src/lib/allocation/approval";
@@ -34,6 +34,17 @@ test("the wallet header drops only insignificant zeroes", () => {
   expect(formatBalance("1234000000", 9)).toBe("1.234");
   expect(formatBalance("1", 9)).toBe("0.000000001");
   expect(formatBalance("123456789000000", 6)).toBe("123,456,789");
+});
+
+test("quick amounts are fractions of the balance in atoms, rounded down, typed without separators", () => {
+  const typed: string[] = [];
+  const choices = quickChoices(1234567891n, 6, (value) => typed.push(value));
+  expect(choices.map((choice) => choice.label)).toEqual(["25%", "50%", "75%", "Max"]);
+  for (const choice of choices) choice.pick();
+  expect(typed).toEqual(["308.641972", "617.283945", "925.925918", "1234.567891"]);
+  const tiny: string[] = [];
+  for (const choice of quickChoices(3n, 9, (value) => tiny.push(value))) choice.pick();
+  expect(tiny).toEqual(["0", "0.000000001", "0.000000002", "0.000000003"]);
 });
 
 test("an even split sums to the total exactly, remainder to the first shares", () => {
@@ -759,6 +770,30 @@ test("the amount step names and enforces the funding floor before wallet signing
   await page.getByLabel("USDC to spend").fill("1");
   await expect(page.getByText("Spend at least 1.000000 USDC for 1 constituent. The minimum is 1 USDC each.")).toHaveCount(0);
   await expect(page.getByText("AAPLx, 1.000000 USDC")).toBeVisible();
+});
+
+test("the amount step shows the wallet's USDC with when it was read, and a quick amount types that fraction of it", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await page.route("**/api/wallet/balances?**", (route) => route.fulfill({ json: {
+    network: "mainnet", source: "Solana mainnet RPC", observedAt: new Date().toISOString(),
+    holdings: [{ asset: "SOL", atoms: "20000000", scale: 9 }, { asset: "USDC", atoms: "2800003", scale: 6 }],
+  } }));
+  const aapl = admissions.instruments.find((lot) => lot.instrument.symbol === "AAPLx");
+  await page.goto(`/app/allocation?selected=${aapl!.instrument.mint}&amount=1`);
+  const amount = page.getByRole("region", { name: "Set the allocation amount" });
+  await expect(amount.getByText(/^Balance/)).toHaveCount(0);
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  await expect(amount.getByText(/^Balance 2\.800003 USDC, \d\d:\d\d/)).toHaveAttribute("title", /^Read through Solana mainnet RPC at /);
+  // Connecting opens the wallet panel over the page; the chip closes it again.
+  await page.getByRole("banner").locator("summary[data-connected]").click();
+  const quick = amount.getByRole("group", { name: "Spend part of your USDC" });
+  // Rounded down in atoms: half of 2.800003 is 1.4000015, which the field cannot hold, so 1.400001.
+  await quick.getByRole("button", { name: "50%" }).click();
+  await expect(amount.getByLabel("USDC to spend")).toHaveValue("1.400001");
+  await quick.getByRole("button", { name: "Max" }).click();
+  await expect(amount.getByLabel("USDC to spend")).toHaveValue("2.800003");
+  await expect(page).toHaveURL(/amount=2\.800003/);
 });
 
 test("a detected Wallet Standard wallet connects from the dashboard header", async ({ page }) => {

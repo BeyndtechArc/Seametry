@@ -86,7 +86,7 @@ test("a sale steps from amount to review in the sheet, then hands over to the to
   await page.getByRole("button", { name: "Trade AMZNx" }).click();
   const sheet = page.getByRole("dialog", { name: "Trade AMZNx" });
   await expect(sheet.getByRole("list", { name: "Sale steps" })).toContainText("Amount");
-  await sheet.getByRole("button", { name: "Use 50%" }).click();
+  await sheet.getByRole("button", { name: "50%" }).click();
   // The quote waits for the review step; the amount step holds only the amount.
   await expect(sheet.getByText("You receive no less than", { exact: false })).toHaveCount(0);
   await sheet.getByRole("button", { name: "Review sale" }).click();
@@ -128,7 +128,7 @@ test("a sale mainnet's check refuses ends at once as not sent, in a plain senten
   await page.getByRole("button", { name: "Connect Test wallet" }).click();
   await page.getByRole("button", { name: "Trade AMZNx" }).click();
   const sheet = page.getByRole("dialog", { name: "Trade AMZNx" });
-  await sheet.getByRole("button", { name: "Use 50%" }).click();
+  await sheet.getByRole("button", { name: "50%" }).click();
   await sheet.getByRole("button", { name: "Review sale" }).click();
   await sheet.getByRole("button", { name: "Sign sale" }).click();
 
@@ -201,7 +201,7 @@ test("a sale the network dropped says nothing moved and offers to sell again", a
   await page.getByRole("button", { name: "Connect Test wallet" }).click();
   await page.getByRole("button", { name: "Trade AMZNx" }).click();
   const sheet = page.getByRole("dialog", { name: "Trade AMZNx" });
-  await sheet.getByRole("button", { name: "Use 50%" }).click();
+  await sheet.getByRole("button", { name: "50%" }).click();
   await sheet.getByRole("button", { name: "Review sale" }).click();
   await sheet.getByRole("button", { name: "Sign sale" }).click();
   const toasts = page.getByRole("region", { name: "Requests in progress" });
@@ -227,7 +227,7 @@ test("a wallet that declines leaves the sheet open, saying nothing was sent", as
   await page.getByRole("button", { name: "Connect Test wallet" }).click();
   await page.getByRole("button", { name: "Trade AMZNx" }).click();
   const sheet = page.getByRole("dialog", { name: "Trade AMZNx" });
-  await sheet.getByRole("button", { name: "Use 50%" }).click();
+  await sheet.getByRole("button", { name: "50%" }).click();
   await sheet.getByRole("button", { name: "Review sale" }).click();
   await sheet.getByRole("button", { name: "Sign sale" }).click();
   await expect(sheet.getByRole("alert")).toHaveText("You declined in your wallet. Nothing was sent.");
@@ -244,6 +244,10 @@ test("holdings names the exit route without presenting it as redemption", async 
     network: "mainnet", source: "Solana mainnet RPC", observedAt: new Date().toISOString(), outsideRegister: 0,
     positions: [{ mint: lot.instrument.mint, symbol: "AMZNx", name: "Amazon.com", atoms: "15000000", sellableAtoms: "10000000", scale: lot.decimals, tokenProgram: lot.token_program }],
   } }));
+  await page.route("**/api/wallet/balances?**", (route) => route.fulfill({ json: {
+    network: "mainnet", source: "Solana mainnet RPC", observedAt: new Date().toISOString(),
+    holdings: [{ asset: "SOL", atoms: "20000000", scale: 9 }, { asset: "USDC", atoms: "2800000", scale: 6 }],
+  } }));
   await page.goto("/app/positions");
   await page.getByText("Sign in", { exact: true }).click();
   await page.getByRole("button", { name: "Connect Test wallet" }).click();
@@ -254,21 +258,37 @@ test("holdings names the exit route without presenting it as redemption", async 
   await page.getByRole("button", { name: "Trade AMZNx" }).click();
   const sheet = page.getByRole("dialog", { name: "Trade AMZNx" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("tab", { name: "Sell" })).toHaveAttribute("aria-selected", "true");
+  const send = sheet.getByRole("region", { name: "You send" });
+  const receive = sheet.getByRole("region", { name: "You receive" });
+  await expect(send).toContainText("AMZNx");
+  await expect(send).toContainText("Balance 0.1 AMZNx");
+  await expect(receive).toContainText("Balance 2.8 USDC");
+  await expect(receive).toContainText("Set by the quote");
   await expect(sheet.getByText("A market swap into USDC. This is not issuer redemption or an Alloy Melt.")).toBeVisible();
   // Buy works in the sheet itself (Storm, 24 October 2026), it does not send the holder back to choose.
-  await sheet.getByRole("tab", { name: "Buy" }).click();
+  // The direction cell between the cards switches to it, as on an exchange's swap panel (Storm, 11 December 2026).
+  await sheet.getByRole("button", { name: "Switch direction" }).click();
   await expect(sheet.getByRole("link")).toHaveCount(0);
   await expect(sheet.getByText("A market swap from USDC into AMZNx, settled straight to this wallet.")).toBeVisible();
+  await expect(send).toContainText("Balance 2.8 USDC");
+  await expect(receive).toContainText("Balance 0.15 AMZNx");
   await expect(sheet.getByRole("button", { name: "Review purchase" })).toBeDisabled();
   await sheet.getByLabel("USDC to spend").fill("0.5");
   await expect(sheet.getByText("Spend at least 1 USDC.")).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Review purchase" })).toBeDisabled();
-  await sheet.getByRole("tab", { name: "Sell" }).click();
-  await sheet.getByRole("button", { name: "Use 50%" }).click();
+  await sheet.getByRole("group", { name: "Spend part of your USDC" }).getByRole("button", { name: "Max" }).click();
+  await expect(sheet.getByLabel("USDC to spend")).toHaveValue("2.8");
+  await expect(sheet.getByRole("button", { name: "Review purchase" })).toBeEnabled();
+  // Neither side's figure carries over a switch.
+  await sheet.getByRole("button", { name: "Switch direction" }).click();
+  await expect(sheet.getByLabel("Amount of AMZNx to sell")).toHaveValue("");
+  await sheet.getByRole("button", { name: "50%" }).click();
   await expect(sheet.getByLabel("Amount of AMZNx to sell")).toHaveValue("0.05");
-  await page.getByRole("button", { name: "Use available balance" }).click();
-  await expect(page.getByLabel("Amount of AMZNx to sell")).toHaveValue("0.1");
+  await sheet.getByRole("button", { name: "Max" }).click();
+  await expect(sheet.getByLabel("Amount of AMZNx to sell")).toHaveValue("0.1");
+  await sheet.getByRole("button", { name: "Switch direction" }).click();
+  await expect(sheet.getByLabel("USDC to spend")).toHaveValue("");
+  await sheet.getByRole("button", { name: "Switch direction" }).click();
   await page.getByLabel("Amount of AMZNx to sell").fill("0.2");
   await expect(page.getByText(/associated token account holds/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Review sale" })).toBeDisabled();
@@ -294,7 +314,7 @@ test("a purchase steps from amount to review in the sheet, quoted as one stock, 
   await page.getByRole("button", { name: "Connect Test wallet" }).click();
   await page.getByRole("button", { name: "Trade AMZNx" }).click();
   const sheet = page.getByRole("dialog", { name: "Trade AMZNx" });
-  await sheet.getByRole("tab", { name: "Buy" }).click();
+  await sheet.getByRole("button", { name: "Switch direction" }).click();
   await expect(sheet.getByRole("list", { name: "Purchase steps" })).toContainText("Amount");
   await sheet.getByLabel("USDC to spend").fill("2");
   await sheet.getByRole("button", { name: "Review purchase" }).click();

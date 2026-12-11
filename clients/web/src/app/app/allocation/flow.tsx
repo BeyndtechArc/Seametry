@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ActionBar, ContinueAction, Field, FilterBar, Key, LotMark, QuietAction, QuoteBlock, SelectionCount, StepBar, StepRegister, StepTrack, Stamp, type RegisterStep } from "@seametry/ui";
+import { AmountFoot, QuickAmounts, TransferBalance } from "@seametry/ui/asset-select";
 import { Icon } from "@seametry/ui/icons";
 import { Banner } from "@seametry/ui/banner";
 import { Id } from "@seametry/ui/id";
 import { Identity } from "@seametry/ui/list";
 import { ProcessDialog } from "@seametry/ui/modal-sheet";
-import { describeSplit, formatAmount, parseAmount, splitByWeights, splitEvenly } from "@/lib/amount";
+import { describeSplit, formatAmount, parseAmount, quickChoices, splitByWeights, splitEvenly } from "@/lib/amount";
 import type { PreparedLeg } from "@/lib/allocation/execution";
 import type { OfferedLot, RefusedLot } from "@/lib/allocation/offer";
 import { shortIssuer } from "@/lib/issuers";
@@ -18,6 +19,7 @@ import { approveAndSend, NotSent } from "@/lib/execution/run";
 import { firstTouchFor, firstTouchSent } from "@/lib/first-touch";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
+import { heldAtoms, shownHolding, useBalances } from "@/lib/wallet/balance-reading";
 import { FundStep, FundWalletSheet } from "./fund";
 import styles from "./allocation.module.css";
 
@@ -215,6 +217,8 @@ export function AllocationFlow({
 }) {
   const { publicKey, connected, signTransaction, signAllTransactions } = useWallet();
   const walletAddress = publicKey?.toBase58();
+  const balances = useBalances(walletAddress, "mainnet");
+  const usdcHeld = heldAtoms(balances, "USDC");
   const currentWallet = useRef(walletAddress);
   // Nothing starts chosen: choosing is the first step's whole question.
   const [selected, setSelected] = useState<string[]>(initialSelected);
@@ -281,6 +285,10 @@ export function AllocationFlow({
   // while quoting and approval run; once signed it belongs to Activity.
   const legs: PlanLeg[] = amountProblem || split.length === 0 ? [] : chosen.map((lot, i) => ({ mint: lot.mint, symbol: lot.symbol, atoms: split[i] }));
   const started = attempt?.stage === "checking" || attempt?.stage === "approving";
+  const typeSpend = (value: string) => {
+    setTyped(value);
+    keepUnsignedPlanInUrl({ mints: chosen.map((lot) => lot.mint), amount: value, weights });
+  };
   const prepared = attempt?.stage === "approving" ? attempt.prepared : undefined;
   // Holdings group a purchase under its basket only when it is that basket as
   // published: every constituent, equal weights. Anything else started from a
@@ -522,11 +530,14 @@ export function AllocationFlow({
                 disabled={started}
                 invalid={Boolean(amountProblem)}
                 message={amountProblem ?? (legs.length === 0 ? (weights ? "Seametry divides one total by the weights you set." : "Seametry divides one total evenly across what you chose.") : weights ? describeWeightedSplit(legs) : describeSplit(legs, USDC_SCALE, "USDC"))}
-                onChange={(event) => {
-                  setTyped(event.target.value);
-                  keepUnsignedPlanInUrl({ mints: chosen.map((lot) => lot.mint), amount: event.target.value, weights });
-                }}
+                onChange={(event) => typeSpend(event.target.value)}
               />
+              {walletAddress ? (
+                <AmountFoot
+                  balance={<TransferBalance shown={shownHolding(balances, "USDC")} />}
+                  quick={usdcHeld !== undefined ? <QuickAmounts label="Spend part of your USDC" disabled={started || usdcHeld === 0n} choices={quickChoices(usdcHeld, USDC_SCALE, typeSpend)} /> : undefined}
+                />
+              ) : null}
               {!fixedTemplate && chosen.length > 1 ? (
                 <fieldset className={styles.weighting} disabled={started}>
                   <legend>Weighting</legend>

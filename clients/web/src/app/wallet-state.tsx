@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -10,7 +10,6 @@ import { Id } from "@seametry/ui/id";
 import { List, ListRow } from "@seametry/ui/list";
 import { formatAmount, formatBalance } from "@/lib/amount";
 import { relativeEvidenceAge } from "@/lib/storm-fixture";
-import type { Balances } from "@/lib/wallet/balances";
 import { announceSessionChange, useAccountSession } from "@/lib/account-session";
 import { authClient } from "@/lib/auth-client";
 import { signInWithSolana, type SignInWallet } from "@/lib/solana-sign-in";
@@ -18,7 +17,7 @@ import { FUND_SOURCES } from "@/lib/chains/registry";
 import { AccountMenu, MenuAction, realEmail, useLinkedWallets, useSignInMethods } from "./account-menu";
 import { FundWalletSheet } from "./app/allocation/fund";
 import { walletNetwork } from "@/lib/wallet-provider";
-import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
+import { useBalances, type BalanceReading } from "@/lib/wallet/balance-reading";
 import { NetworkBadge } from "./app/_shell/page-header";
 import { ConnectModal } from "./connect-modal";
 import styles from "./site.module.css";
@@ -31,36 +30,6 @@ const fundSourceWords = (() => {
 
 function middle(address: string) {
   return `${address.slice(0, 4)}…${address.slice(-4)}`;
-}
-
-type BalanceReading = { state: "reading" } | { state: "read"; balances: Balances } | { state: "unavailable"; reason: string };
-
-/**
- * Read on connection and each time the panel opens. Every refresh has its
- * own request key; until that key has an
- * answer the panel is reading, so no state is set before the fetch returns.
- */
-function useBalances(owner: string | undefined, network: "devnet" | "mainnet", refresh: number): BalanceReading | undefined {
-  const request = owner ? `${owner}|${network}|${refresh}` : undefined;
-  const [answer, setAnswer] = useState<{ request: string; reading: BalanceReading }>();
-  useEffect(() => {
-    if (!request || !owner) return;
-    let current = true;
-    const settle = (reading: BalanceReading) => {
-      if (current) setAnswer({ request, reading });
-    };
-    fetch(`/api/wallet/balances?owner=${owner}&network=${network}`)
-      .then(async (response) => {
-        const body = await response.json();
-        settle(response.ok ? { state: "read", balances: body as Balances } : { state: "unavailable", reason: body.error });
-      })
-      .catch((error: unknown) => settle({ state: "unavailable", reason: error instanceof Error ? error.message : "The balance request did not complete." }));
-    return () => {
-      current = false;
-    };
-  }, [request, owner, network]);
-  if (!request) return undefined;
-  return answer?.request === request ? answer.reading : { state: "reading" };
 }
 
 function Holdings({ reading, network }: { reading: BalanceReading | undefined; network: "devnet" | "mainnet" }) {
@@ -119,13 +88,6 @@ export function WalletState({ accountConfigured = false, fundingOffered = false 
   // as it did when the wallet list lived inside it.
   const details = useRef<HTMLDetailsElement>(null);
   const [refresh, setRefresh] = useState(0);
-  // A funding that arrived in the Allocation's Fund wallet sheet asks for a
-  // fresh reading, so the chip shows what the wallet holds now.
-  useEffect(() => {
-    const reread = () => setRefresh((value) => value + 1);
-    window.addEventListener(BALANCES_CHANGED, reread);
-    return () => window.removeEventListener(BALANCES_CHANGED, reread);
-  }, []);
   const address = publicKey?.toBase58();
   const pathname = usePathname();
   const network = walletNetwork(pathname);

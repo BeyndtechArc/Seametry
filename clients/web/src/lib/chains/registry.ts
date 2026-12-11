@@ -91,6 +91,12 @@ const robinhood: FundSource = {
 // Delora has not listed the programs it calls.
 const solana: ChainEntry = { key: "solana", name: "Solana", family: "svm", deloraChainId: 1000000001, fundFrom: false, fundInto: true };
 
+// The marks are files under public/fund, named by symbol and chain key, so a
+// token or chain added to the registry without its file shows its lettered
+// tile rather than a broken image.
+export const tokenLogo = (symbol: string) => `/fund/tokens/${symbol.toLowerCase()}.png`;
+export const chainLogo = (key: string) => `/fund/chains/${key}.svg`;
+
 export const CHAINS = { solana, base, ethereum, arbitrum, optimism, polygon, robinhood };
 
 const evmChains: FundSource[] = [base, ethereum, arbitrum, optimism, polygon, robinhood];
