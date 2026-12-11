@@ -56,8 +56,7 @@ export const icons = [
 
 /** @type {KitAsset[]} */
 export const banners = [
-  { id: "banner-dark", name: "Banner, dark", use: "A demonstration for cover slides, page headers and link previews, 16 by 9.", ground: "dark", pngSizes: [1920, 3840] },
-  { id: "banner-measured", name: "Banner, measured", use: "The banner's proportions, for laying out a cover or a flyer of your own.", ground: "light", pngSizes: [2400] },
+  { id: "banner-measured", name: "Banner, measured", use: "A 16 by 9 banner as a demonstration, with the proportions to lay out a cover or a flyer of your own.", ground: "light", pngSizes: [2400, 4800] },
 ];
 
 export const allAssets = [...marks, ...lockups, ...stackedLockups, ...wordmarks, ...icons, ...banners];

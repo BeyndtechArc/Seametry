@@ -360,19 +360,17 @@ function bannerLayout() {
     body,
     lockup: { x0: x + box.x0 * scale, x1: x + box.x1 * scale, y0: y + box.y0 * scale, y1: y + box.y1 * scale },
     fieldTop,
-    strip: { x0: stripLeft, x1: stripLeft + stripColumns * pitch, y1: 2 * pitch },
   };
 }
 
-const bannerSvg = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${banner.width} ${banner.height}" width="${banner.width}" height="${banner.height}"><title>Seametry</title>${bannerLayout().body}</svg>\n`;
 
 const labelCache = new Map();
-/** A label outlined in Switzer 500, centred on (cx, cy), turned to read upwards when `upright` is false. */
-function label(text, cx, cy, upright = true) {
+/** A label outlined in Switzer 500 in `colour`, centred on (cx, cy), turned to read upwards when `upright` is false. */
+function label(text, colour, cx, cy, upright = true) {
   const size = 26;
   if (!labelCache.has(text)) labelCache.set(text, setLine({ file: "Switzer-Variable.ttf", weight: 500, text, tracking: 0 }));
-  const probe = placeLine(labelCache.get(text), size, 0, 0, ink);
-  const placed = placeLine(labelCache.get(text), size, cx - (probe.ink.x0 + probe.ink.x1) / 2, cy - (probe.ink.y0 + probe.ink.y1) / 2, ink);
+  const probe = placeLine(labelCache.get(text), size, 0, 0, colour);
+  const placed = placeLine(labelCache.get(text), size, cx - (probe.ink.x0 + probe.ink.x1) / 2, cy - (probe.ink.y0 + probe.ink.y1) / 2, colour);
   return upright ? placed.body : `<g transform="rotate(-90 ${round(cx)} ${round(cy)})">${placed.body}</g>`;
 }
 
@@ -381,16 +379,19 @@ const percentOf = (length, side) => `${Math.round((100 * length) / side)}%`;
 const pixels = (value) => `${Math.round(value)}`;
 
 /**
- * The banner with its measurements, for a partner laying out a cover or a
- * flyer of their own: the frame, the lockup's height and where its centre
- * sits, the depth of the diamond field, the strip along the top, and the
- * diamonds' size and pitch. Guides cross the banner as dashed lines; the
- * dimensions sit outside it, so the banner itself stays readable.
+ * The banner with its measurements, the kit's one banner file, for a
+ * partner laying out a cover or a flyer of their own: the frame, the
+ * lockup's height and where its centre sits, the depth of the diamond field,
+ * and the diamonds' size and pitch. Storm left the top strip unmeasured and
+ * asked for the measurements in the brand's colours (11 December 2026):
+ * dimensions and labels in deep green on the certificate, guides across the
+ * banner as dashed brand green, so the banner itself stays readable.
  */
 function bannerMeasuredSvg() {
   const { width, height, pitch, radius } = banner;
   const layout = bannerLayout();
-  const margin = { left: 150, top: 150, right: 330, bottom: 250 };
+  const margin = { left: 150, top: 90, right: 330, bottom: 250 };
+  const measureInk = colourToken("brand.deepGreen");
   const [canvasWidth, canvasHeight] = [margin.left + width + margin.right, margin.top + height + margin.bottom];
   const at = (x, y) => [margin.left + x, margin.top + y];
   const tick = 14;
@@ -401,22 +402,21 @@ function bannerMeasuredSvg() {
     const [left, row] = at(x0, y);
     const [right] = at(x1, y);
     dimensions += line(left, row, right, row) + line(left, row - tick, left, row + tick) + line(right, row - tick, right, row + tick);
-    labels += label(text, (left + right) / 2, row + (below ? 36 : -36));
+    labels += label(text, measureInk, (left + right) / 2, row + (below ? 36 : -36));
   };
   const down = (x, y0, y1, text, leftSide) => {
     const [column, top] = at(x, y0);
     const [, bottom] = at(x, y1);
     dimensions += line(column, top, column, bottom) + line(column - tick, top, column + tick, top) + line(column - tick, bottom, column + tick, bottom);
-    labels += label(text, column + (leftSide ? -36 : 36), (top + bottom) / 2, false);
+    labels += label(text, measureInk, column + (leftSide ? -36 : 36), (top + bottom) / 2, false);
   };
   across(0, width, height + 70, `${width} wide`, true);
-  across(layout.strip.x0, layout.strip.x1, -60, `Strip from ${percentOf(layout.strip.x0, width)} of the width, ${percentOf(layout.strip.x1 - layout.strip.x0, width)} long, on the top edge`, false);
   down(-70, 0, height, `${height} high`, true);
   down(width + 60, layout.lockup.y0, layout.lockup.y1, `Lockup ${pixels(layout.lockup.y1 - layout.lockup.y0)}, ${percentOf(layout.lockup.y1 - layout.lockup.y0, height)} of the height`, false);
   down(width + 150, 0, (layout.lockup.y0 + layout.lockup.y1) / 2, `Centre at ${percentOf((layout.lockup.y0 + layout.lockup.y1) / 2, height)}`, false);
   down(width + 240, layout.fieldTop, height, `Field ${pixels(height - layout.fieldTop)}, ${percentOf(height - layout.fieldTop, height)}`, false);
   const [noteX, noteY] = at(width / 2, height + 180);
-  labels += label(`Diamonds ${2 * radius} across on a ${pitch} pitch, cut away in blocks of 3 by 3. The lockup is centred across the width.`, noteX, noteY);
+  labels += label(`Diamonds ${2 * radius} across on a ${pitch} pitch, cut away in blocks of 3 by 3. The lockup is centred across the width.`, measureInk, noteX, noteY);
   const guide = (x0, y0, x1, y1) => {
     const [a, b] = at(x0, y0);
     const [c, d] = at(x1, y1);
@@ -428,11 +428,9 @@ function bannerMeasuredSvg() {
     guide(0, (layout.lockup.y0 + layout.lockup.y1) / 2, width, (layout.lockup.y0 + layout.lockup.y1) / 2),
     guide(width / 2, 0, width / 2, height),
     guide(0, layout.fieldTop, width, layout.fieldTop),
-    guide(layout.strip.x0, 0, layout.strip.x0, layout.strip.y1 + pitch),
-    guide(layout.strip.x1, 0, layout.strip.x1, layout.strip.y1 + pitch),
   ].join("");
   const [bannerX, bannerY] = at(0, 0);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${canvasWidth}" height="${canvasHeight}"><title>Seametry banner, measured</title><rect width="${canvasWidth}" height="${canvasHeight}" fill="${colourToken("theme.light.surface.ground")}"/><g transform="translate(${bannerX} ${bannerY})">${layout.body}</g><path d="${guides}" fill="none" stroke="${colourToken("theme.dark.text.secondary")}" stroke-width="2" stroke-dasharray="10 8"/><path d="${dimensions}" fill="none" stroke="${ink}" stroke-width="2"/>${labels}</svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${canvasWidth}" height="${canvasHeight}"><title>Seametry</title><rect width="${canvasWidth}" height="${canvasHeight}" fill="${colourToken("theme.light.surface.ground")}"/><g transform="translate(${bannerX} ${bannerY})">${layout.body}</g><path d="${guides}" fill="none" stroke="${colourToken("brand.green")}" stroke-width="2" stroke-dasharray="10 8"/><path d="${dimensions}" fill="none" stroke="${measureInk}" stroke-width="2"/>${labels}</svg>\n`;
 }
 
 const drawings = {
@@ -450,7 +448,6 @@ const drawings = {
   "wordmark-descriptor-white": () => wordmarkSvg(white, true),
   "icon-light": () => iconSvg(colourToken("theme.light.surface.ground")),
   "icon-dark": () => iconSvg(colourToken("theme.dark.surface.ground")),
-  "banner-dark": () => bannerSvg(),
   "banner-measured": () => bannerMeasuredSvg(),
 };
 
@@ -502,7 +499,7 @@ const note = [
   "  stacked   the mark over the name and its descriptor, black and white",
   "  wordmark  the name alone, and the name over its descriptor, black and white",
   "  icon      the colour mark on a square ground, for avatars and app tiles",
-  "  banner    a demonstration: the lockup over a field of diamonds, 16 by 9, and its measurements",
+  "  banner    a demonstration banner, 16 by 9, drawn with its measurements",
   "",
   "Every file is an SVG, and a PNG with a transparent ground at the sizes in its name.",
   "Mark PNG sizes are heights, every other PNG size is a width. Icons and the banner are opaque.",

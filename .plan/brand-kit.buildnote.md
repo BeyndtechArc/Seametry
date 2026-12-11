@@ -9,10 +9,12 @@ Question:    Can a partner take the Seametry mark, lockup, colours and type
 Sections:    Hero: what is this page, and where is everything at once
              (the one Key: Download the brand kit, a zip of every file).
              01 The banner: what does the identity look like in use, and
-                how do I lay out a cover or flyer of my own? A
-                demonstration banner and the same banner measured, each
-                across the content column's full width (Storm, 11
-                December 2026).
+                how do I lay out a cover or flyer of my own? One file, the
+                demonstration banner drawn with its measurements in the
+                brand's colours, across the content column's full width
+                (Storm, 11 December 2026: the plain banner was dropped as
+                unnecessary beside the measured one, and the top strip
+                is left unmeasured).
              02 The mark: which mark file do I use on my ground?
              03 The lockup: how do the mark, the name and what it is sit
                 together, horizontal and stacked, and the wordmark alone?
