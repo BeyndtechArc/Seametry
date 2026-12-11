@@ -25,6 +25,23 @@ export function formatBalance(atoms: string | bigint, scale: number): string {
   return formatAmount(atoms, scale).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
+/** A balance typed back into an amount field: every digit, no thousands separator, so the field accepts it as typed. */
+export function typedAmount(atoms: string | bigint, scale: number): string {
+  return formatBalance(atoms, scale).replace(/,/g, "");
+}
+
+/**
+ * components.md, Transfer card, quick amounts: 25%, 50%, 75% and Max of a
+ * read balance, each taken in atoms and rounded down, so a quick amount is
+ * never more than the wallet holds.
+ */
+export function quickChoices(held: bigint, scale: number, type: (typed: string) => void): { label: string; pick: () => void }[] {
+  return ([["25%", 25n], ["50%", 50n], ["75%", 75n], ["Max", 100n]] as const).map(([label, percent]) => ({
+    label,
+    pick: () => type(typedAmount(held * percent / 100n, scale)),
+  }));
+}
+
 export type ParsedAmount = { atoms: bigint } | { refused: string };
 
 /**

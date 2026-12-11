@@ -2,14 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { ContinueAction, Field, IconButton, Key, LotMark, QuietAction, QuoteBlock, StepTrack } from "@seametry/ui";
+import { ContinueAction, IconButton, Key, LotMark, QuietAction, QuoteBlock, StepTrack } from "@seametry/ui";
+import { AssetSelect, QuickAmounts, TransferAmount, TransferBalance, TransferCard, TransferCards, type AssetOption } from "@seametry/ui/asset-select";
 import { Identity, List, ListCell, ListRow } from "@seametry/ui/list";
 import { Tabs } from "@seametry/ui/tabs";
 import { Banner } from "@seametry/ui/banner";
 import { Callout } from "@seametry/ui/callout";
 import { PageHeader } from "../_shell/page-header";
 import { ModalSheet } from "@seametry/ui/modal-sheet";
-import { formatAmount, formatBalance, parseAmount } from "@/lib/amount";
+import { formatAmount, formatBalance, parseAmount, quickChoices } from "@/lib/amount";
+import { CHAINS, chainLogo, tokenLogo } from "@/lib/chains/registry";
 import type { PreparedLeg } from "@/lib/allocation/execution";
 import type { HeldPosition } from "@/lib/allocation/positions";
 import { MIN_LEG_USDC_ATOMS, USDC_SCALE } from "@/lib/allocation/rules";
@@ -17,6 +19,7 @@ import { allocationHoldings, endedAt, type AllocationHolding } from "@/lib/execu
 import { approveAndSend, NotSent, type Signer } from "@/lib/execution/run";
 import { useHistory } from "@/lib/execution/history";
 import { logoSrc } from "@/lib/logo-src";
+import { heldAtoms, shownHolding, useBalances } from "@/lib/wallet/balance-reading";
 import { firstTouchFor, firstTouchSent } from "@/lib/first-touch";
 import { funnel } from "@/lib/funnel";
 import { EmailOptIn } from "../../components/email-optin/email-optin";
@@ -41,6 +44,8 @@ function markOptInOffered() {
     // Storage blocked: the field is offered again on the next visit.
   }
 }
+
+const USDC_OPTION: AssetOption = { key: "USDC", symbol: "USDC", chain: CHAINS.solana.name, logo: tokenLogo("USDC"), chainLogo: chainLogo(CHAINS.solana.key) };
 
 type Reading = { wallet: string; network: "mainnet"; source: string; observedAt: string; positions: HeldPosition[]; outsideRegister: number };
 type View = "positions" | "allocations" | "activity";
@@ -95,7 +100,7 @@ export function Positions() {
   const [tradeTab, setTradeTab] = useState<"buy" | "sell">("sell");
   const [stage, setStage] = useState<Stage>("amount");
   const [amount, setAmount] = useState("");
-  // The Buy tab's amount is USDC, so it is kept apart from the sale's.
+  // A purchase's amount is USDC, so it is kept apart from the sale's.
   const [spend, setSpend] = useState("");
   const [prepared, setPrepared] = useState<PreparedLeg>();
   const [tradeProblem, setTradeProblem] = useState<string>();
@@ -125,6 +130,7 @@ export function Positions() {
   useEffect(() => {
     if (wallet) void refresh(wallet);
   }, [wallet, refresh, ended]);
+  const balances = useBalances(wallet, "mainnet", ended);
 
   useEffect(() => {
     if (!prepared) return;
@@ -149,8 +155,11 @@ export function Positions() {
     toAmount();
   }
 
-  function chooseTab(tab: "buy" | "sell") {
-    setTradeTab(tab);
+  /** The direction cell swaps what is sent and what is received; both amounts start empty, since neither side's figure carries over. */
+  function switchDirection() {
+    setTradeTab(tradeTab === "buy" ? "sell" : "buy");
+    setAmount("");
+    setSpend("");
     toAmount();
   }
 
@@ -158,12 +167,6 @@ export function Positions() {
     setPrepared(undefined);
     setTradeProblem(undefined);
     setStage("amount");
-  }
-
-  function fillAvailable(percent: bigint) {
-    if (!position) return;
-    setAmount(formatBalance(BigInt(position.sellableAtoms) * percent / 100n, position.scale));
-    toAmount();
   }
 
   async function reviewSale() {
@@ -267,6 +270,43 @@ export function Positions() {
       <QuoteBlock floor={formatAmount(quote.floorAtoms, quote.outScale)} expected={formatAmount(quote.outAtoms, quote.outScale)} unit={unit} fees={[{ label: `Seametry routing fee, ${formatAmount(BigInt(quote.routingFeeBps), 2)}%${quote.tipOffsetBps > 0 ? `, ${formatAmount(BigInt(quote.tipOffsetBps), 2)}% lower to cover the landing tip` : ""}`, value: `${formatAmount(quote.routingFeeAtoms, USDC_SCALE)} USDC` }, { label: "Priority fee set by the route", value: `${formatAmount(quote.priorityFeeLamports, 9)} SOL` }, ...(quote.landing === "sender" ? [{ label: "Landing tip to Helius Sender", value: `${formatAmount(quote.tipLamports, 9)} SOL` }] : []), { label: "Venue fees", value: "Included in expected output" }]} route={`Jupiter through ${quote.route.join(", ")}, slot ${quote.contextSlot}`} received={{ relative: `${Math.max(0, Math.floor((now - Date.parse(quote.receivedAt)) / 1000))}s`, absolute: quote.receivedAt }} secondsLeft={remaining} />
       <p>Simulated on mainnet for this wallet: {quote.simulated.map((change) => `${change.atoms.startsWith("-") ? "" : "+"}${formatAmount(change.atoms, change.scale)} ${change.unit}`).join("; ")}.</p>
     </div>
+  );
+
+  const usdcHeld = heldAtoms(balances, "USDC");
+  /** The USDC side of a trade: what a purchase spends, typed here, or what a sale returns, set by the quote. */
+  const usdcCard = (side: "send" | "receive") => (
+    <TransferCard
+      side={side === "send" ? "You send" : "You receive"}
+      select={<AssetSelect label="USDC" options={[USDC_OPTION]} value="USDC" onChange={() => undefined} />}
+      amount={side === "send" ? (
+        <TransferAmount label="USDC to spend" placeholder="0" value={spend} disabled={stage === "quoting"} invalid={Boolean(spendProblem)} describedBy="purchase-amount-message" onChange={(value) => { setSpend(value); toAmount(); }} />
+      ) : <small>Set by the quote</small>}
+      messageId="purchase-amount-message"
+      invalid={side === "send" && Boolean(spendProblem)}
+      message={side === "send" ? spendProblem ?? `At least ${formatBalance(MIN_LEG_USDC_ATOMS, USDC_SCALE)} USDC. The quote is fetched fresh from mainnet before you sign.` : undefined}
+      balance={<TransferBalance shown={shownHolding(balances, "USDC")} />}
+      quick={side === "send" && usdcHeld !== undefined ? (
+        <QuickAmounts label="Spend part of your USDC" disabled={stage === "quoting" || usdcHeld === 0n} choices={quickChoices(usdcHeld, USDC_SCALE, (value) => { setSpend(value); toAmount(); })} />
+      ) : undefined}
+    />
+  );
+  /** The instrument's side: what a sale sends, typed here against what this route can sell, or what a purchase brings, set by the quote. */
+  const instrumentCard = (item: HeldPosition, side: "send" | "receive") => (
+    <TransferCard
+      side={side === "send" ? "You send" : "You receive"}
+      select={<AssetSelect label={item.symbol} options={[{ key: item.mint, symbol: item.symbol, chain: CHAINS.solana.name, logo: item.logo ?? logoSrc(item.mint), chainLogo: chainLogo(CHAINS.solana.key) }]} value={item.mint} onChange={() => undefined} />}
+      amount={side === "send" ? (
+        <TransferAmount label={`Amount of ${item.symbol} to sell`} placeholder="0" value={amount} disabled={stage === "quoting"} invalid={Boolean(amountProblem)} describedBy="sale-amount-message" onChange={(value) => { setAmount(value); toAmount(); }} />
+      ) : <small>Set by the quote</small>}
+      messageId="sale-amount-message"
+      invalid={side === "send" && Boolean(amountProblem)}
+      message={side === "send" ? amountProblem : undefined}
+      // A sale can take only what the associated account holds, so that is the balance the send side shows.
+      balance={reading ? <TransferBalance shown={{ state: "read", figure: `${formatBalance(side === "send" ? item.sellableAtoms : item.atoms, item.scale)} ${item.symbol}`, source: reading.source, observedAt: reading.observedAt }} /> : undefined}
+      quick={side === "send" ? (
+        <QuickAmounts label={`Sell part of your ${item.symbol}`} disabled={stage === "quoting" || item.sellableAtoms === "0"} choices={quickChoices(BigInt(item.sellableAtoms), item.scale, (value) => { setAmount(value); toAmount(); })} />
+      ) : undefined}
+    />
   );
 
   const held = reading?.wallet === wallet ? reading : undefined;
@@ -393,30 +433,14 @@ export function Positions() {
             ) : undefined}
           >
             {position ? <div className={styles.sale}>
-              {stage === "amount" || stage === "quoting" ? <div className={styles.tradeTabs} role="tablist" aria-label="Trade direction">
-                <button type="button" role="tab" aria-selected={tradeTab === "buy"} onClick={() => chooseTab("buy")}>Buy</button>
-                <button type="button" role="tab" aria-selected={tradeTab === "sell"} onClick={() => chooseTab("sell")}>Sell</button>
-              </div> : null}
-              {tradeTab === "buy" ? <div className={styles.tradePanel} role="tabpanel">
-                <StepTrack label="Purchase steps" steps={["Amount", "Review"]} current={stage === "review" || stage === "signing" ? 1 : 0} onStep={(index) => { if (index === 0 && stage !== "signing") toAmount(); }} />
-                {stage === "amount" || stage === "quoting" ? <>
-                  <p>A market swap from USDC into {position.symbol}, settled straight to this wallet.</p>
-                  <Field id="purchase-amount" label="USDC to spend" inputMode="decimal" value={spend} disabled={stage === "quoting"} onChange={(event) => { setSpend(event.target.value); toAmount(); }} message={spendProblem ?? `At least ${formatBalance(MIN_LEG_USDC_ATOMS, USDC_SCALE)} USDC. The quote is fetched fresh from mainnet before you sign.`} invalid={Boolean(spendProblem)} />
-                </> : prepared ? quoteView(prepared, position.symbol) : null}
-                {tradeProblem ? <Callout tone="blocked" announce>{tradeProblem}</Callout> : null}
-              </div> : <div className={styles.tradePanel} role="tabpanel">
-                <StepTrack label="Sale steps" steps={["Amount", "Review"]} current={stage === "review" || stage === "signing" ? 1 : 0} onStep={(index) => { if (index === 0 && stage !== "signing") toAmount(); }} />
-                {stage === "amount" || stage === "quoting" ? <>
-                  <p>A market swap into USDC. This is not issuer redemption or an Alloy Melt.</p>
-                  <Field id="sale-amount" label={`Amount of ${position.symbol} to sell`} inputMode="decimal" value={amount} disabled={stage === "quoting"} onChange={(event) => { setAmount(event.target.value); toAmount(); }} message={amountProblem ?? `Available to this route: ${formatAmount(position.sellableAtoms, position.scale)} ${position.symbol}, observed ${new Date(reading!.observedAt).toLocaleString()}.`} invalid={Boolean(amountProblem)} />
-                  <div className={styles.amountShortcuts}>
-                    <QuietAction type="button" onClick={() => fillAvailable(25n)} disabled={position.sellableAtoms === "0"}>Use 25%</QuietAction>
-                    <QuietAction type="button" onClick={() => fillAvailable(50n)} disabled={position.sellableAtoms === "0"}>Use 50%</QuietAction>
-                    <QuietAction type="button" onClick={() => fillAvailable(100n)} disabled={position.sellableAtoms === "0"}>Use available balance</QuietAction>
-                  </div>
-                </> : prepared ? quoteView(prepared, "USDC") : null}
-                {tradeProblem ? <Callout tone="blocked" announce>{tradeProblem}</Callout> : null}
-              </div>}
+              <StepTrack label={tradeTab === "buy" ? "Purchase steps" : "Sale steps"} steps={["Amount", "Review"]} current={stage === "review" || stage === "signing" ? 1 : 0} onStep={(index) => { if (index === 0 && stage !== "signing") toAmount(); }} />
+              {stage === "amount" || stage === "quoting" ? <>
+                <p>{tradeTab === "buy" ? `A market swap from USDC into ${position.symbol}, settled straight to this wallet.` : "A market swap into USDC. This is not issuer redemption or an Alloy Melt."}</p>
+                {tradeTab === "buy"
+                  ? <TransferCards onSwitch={switchDirection} switchDisabled={stage === "quoting"} send={usdcCard("send")} receive={instrumentCard(position, "receive")} />
+                  : <TransferCards onSwitch={switchDirection} switchDisabled={stage === "quoting"} send={instrumentCard(position, "send")} receive={usdcCard("receive")} />}
+              </> : prepared ? quoteView(prepared, tradeTab === "buy" ? position.symbol : "USDC") : null}
+              {tradeProblem ? <Callout tone="blocked" announce>{tradeProblem}</Callout> : null}
             </div> : null}
           </ModalSheet>
 

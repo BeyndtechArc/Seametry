@@ -2,21 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ContinueAction, InfoNote, Key, QuietAction, StepRegister } from "@seametry/ui";
-import { AssetSelect, QuickAmounts, TransferAmount, TransferCard, TransferCards, type AssetOption } from "@seametry/ui/asset-select";
+import { AssetSelect, QuickAmounts, TransferAmount, TransferBalance, TransferCard, TransferCards, type AssetOption, type BalanceShown } from "@seametry/ui/asset-select";
 import { Callout } from "@seametry/ui/callout";
 import { Id } from "@seametry/ui/id";
 import { List, ListCell, ListRow } from "@seametry/ui/list";
 import { ModalSheet } from "@seametry/ui/modal-sheet";
-import { formatAmount, formatBalance } from "@/lib/amount";
-import { CHAINS, FUND_SOURCES } from "@/lib/chains/registry";
+import { formatAmount, formatBalance, quickChoices, typedAmount } from "@/lib/amount";
+import { CHAINS, chainLogo, FUND_SOURCES, tokenLogo } from "@/lib/chains/registry";
 import { arrivalTarget, sendAmount, type ArrivalAsset } from "@/lib/fund/arrival";
 import { formatPercentHundredths, type FundingCost } from "@/lib/fund/cost";
 import type { SourceHoldings } from "@/lib/fund/sources";
 import { vendorCheckDue } from "@/lib/fund/state";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
-import type { Balances } from "@/lib/wallet/balances";
-import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
+import { BALANCES_CHANGED, shownHolding, useBalances } from "@/lib/wallet/balance-reading";
 import { allowance, approve, confirmed, declined, discoverEvmWallets, nativeBalance, requestAccount, send, switchToChain, tokenBalance, walletProblem, wouldRun, type EvmWallet } from "@/lib/wallet/evm-wallet";
 import styles from "./allocation.module.css";
 
@@ -71,12 +70,6 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 const sources = FUND_SOURCES.flatMap((chain) => chain.tokens.map((token) => ({ chain, token, key: `${chain.key}:${token.address}` })));
-
-// The marks are files under public/fund, named by symbol and chain key, so a
-// token or chain added to the registry without its file shows its lettered
-// tile rather than a broken image.
-const tokenLogo = (symbol: string) => `/fund/tokens/${symbol.toLowerCase()}.png`;
-const chainLogo = (key: string) => `/fund/chains/${key}.svg`;
 
 const arrivalOptions: AssetOption[] = (["USDC", "SOL"] as const).map((symbol) => ({
   key: symbol, symbol, chain: CHAINS.solana.name, logo: tokenLogo(symbol), chainLogo: chainLogo(CHAINS.solana.key),
@@ -139,13 +132,6 @@ type Reading<T> = { state: "reading" } | { state: "read"; value: T } | { state: 
 /** A refusal this step wrote itself, already in the holder's words. */
 class Stop extends Error {}
 
-/** A balance typed back into an amount field: every digit, no thousands separator, so the field accepts it as typed. */
-const typedBack = (atoms: bigint | string, decimals: number) => formatBalance(atoms, decimals).replace(/,/g, "");
-
-const clock = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-
-const QUICK = [{ label: "25%", percent: 25n }, { label: "50%", percent: 50n }, { label: "75%", percent: 75n }, { label: "Max", percent: 100n }] as const;
-
 async function readJson<T>(path: string): Promise<T> {
   const response = await fetch(path, { cache: "no-store" });
   const body = await response.json().catch(() => ({}));
@@ -175,7 +161,6 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
   const [source, setSource] = useState(sources[0]?.key);
   const [stage, setStage] = useState<Stage>({ at: "choose" });
   const [held, setHeld] = useState<Reading<SourceHoldings>>();
-  const [landing, setLanding] = useState<Reading<Balances>>({ state: "reading" });
   // Bumped to read both sides' balances again: after a transfer ends, and on Start again.
   const [readings, setReadings] = useState(0);
   const watching = useRef<{ stop: boolean }>({ stop: false });
@@ -187,13 +172,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
 
   useEffect(() => () => { watching.current.stop = true; }, []);
 
-  useEffect(() => {
-    let current = true;
-    readJson<Balances>(`/api/wallet/balances?owner=${wallet}&network=mainnet`)
-      .then((value) => { if (current) setLanding({ state: "read", value }); })
-      .catch((error: unknown) => { if (current) setLanding({ state: "unavailable", reason: error instanceof Error ? error.message : String(error) }); });
-    return () => { current = false; };
-  }, [wallet, readings]);
+  const landing = useBalances(wallet, "mainnet", readings);
 
   const address = evm?.address;
   useEffect(() => {
@@ -229,13 +208,24 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
   };
 
   /** What the source token's reading says the EVM wallet holds, or undefined while there is none. */
-  const heldOf = (key: string): { atoms: bigint; source: string; observedAt: string } | undefined => {
+  const heldOf = (key: string): bigint | undefined => {
     if (held?.state !== "read") return undefined;
     const option = sources.find((entry) => entry.key === key);
     const chain = held.value.chains.find((entry) => entry.chain === option?.chain.key);
     if (!option || !chain || "unavailable" in chain) return undefined;
     const atoms = chain.tokens[option.token.address];
-    return atoms === undefined ? undefined : { atoms: BigInt(atoms), source: chain.source, observedAt: held.value.observedAt };
+    return atoms === undefined ? undefined : BigInt(atoms);
+  };
+
+  /** The source side's balance line: a chain that did not answer is unavailable with its reason, not a missing figure. */
+  const sourceShown = (key: string): BalanceShown => {
+    if (!held || held.state === "reading") return { state: "reading" };
+    if (held.state === "unavailable") return held;
+    const option = sources.find((entry) => entry.key === key)!;
+    const chain = held.value.chains.find((entry) => entry.chain === option.chain.key);
+    if (chain && "unavailable" in chain) return { state: "unavailable", reason: chain.unavailable };
+    const atoms = heldOf(key);
+    return { state: "read", figure: atoms === undefined ? undefined : `${formatBalance(atoms, option.token.decimals)} ${option.token.symbol}`, source: chain?.source ?? "no source", observedAt: held.value.observedAt };
   };
 
   const ask = (): Ask | undefined => {
@@ -375,13 +365,12 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
 
   const sourceHeld = heldOf(picked.key);
   const sourceOptions: AssetOption[] = sources.map(({ chain, token, key }) => {
-    const reading = heldOf(key);
-    return { key, symbol: token.symbol, chain: chain.name, logo: tokenLogo(token.symbol), chainLogo: chainLogo(chain.key), amount: reading ? formatBalance(reading.atoms, token.decimals) : undefined };
+    const atoms = heldOf(key);
+    return { key, symbol: token.symbol, chain: chain.name, logo: tokenLogo(token.symbol), chainLogo: chainLogo(chain.key), amount: atoms === undefined ? undefined : formatBalance(atoms, token.decimals) };
   });
-  const landed = landing.state === "read" ? landing.value.holdings.find((holding) => holding.asset === arrives) : undefined;
 
-  const sendFigure = shown ? typedBack(shown.amount, shown.source.token.decimals) : "";
-  const receiveFigure = entry.from === "shortfall" ? typedBack(entry.shortfall.atoms, destScale) : shown ? typedBack(shown.minOut, shown.dest.decimals) : "";
+  const sendFigure = shown ? typedAmount(shown.amount, shown.source.token.decimals) : "";
+  const receiveFigure = entry.from === "shortfall" ? typedAmount(entry.shortfall.atoms, destScale) : shown ? typedAmount(shown.minOut, shown.dest.decimals) : "";
 
   const tracker = (quote: FundQuote, hash: string) => (
     <ul className={styles.fundLinks}>
@@ -458,10 +447,10 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
             messageId="fund-send-message"
             invalid={sendSide && Boolean(amountProblem)}
             message={sendSide ? amountProblem : undefined}
-            balance={evm ? <BalanceLine reading={held} atoms={sourceHeld?.atoms} decimals={picked.token.decimals} symbol={picked.token.symbol} source={sourceHeld?.source} observedAt={sourceHeld?.observedAt} /> : undefined}
-            quick={standalone && editable && sourceHeld ? (
-              <QuickAmounts label={`Amount of ${picked.token.symbol} on ${picked.chain.name} to send`} disabled={quoting || sourceHeld.atoms === 0n}
-                choices={QUICK.map(({ label, percent }) => ({ label, pick: () => typeOn("send", typedBack(sourceHeld.atoms * percent / 100n, picked.token.decimals)) }))} />
+            balance={evm ? <TransferBalance shown={sourceShown(picked.key)} /> : undefined}
+            quick={standalone && editable && sourceHeld !== undefined ? (
+              <QuickAmounts label={`Send part of your ${picked.token.symbol} on ${picked.chain.name}`} disabled={quoting || sourceHeld === 0n}
+                choices={quickChoices(sourceHeld, picked.token.decimals, (value) => typeOn("send", value))} />
             ) : undefined}
           />
         }
@@ -489,7 +478,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
               : arrives === "SOL" ? "SOL pays network fees and account rent for this wallet's purchases."
                 : sendSide ? "At least this much USDC arrives, after every fee."
                   : "The quote is sized so at least this much USDC arrives."}
-            balance={<BalanceLine reading={landing} atoms={landed ? BigInt(landed.atoms) : undefined} decimals={destScale} symbol={arrives} source={landing.state === "read" ? landing.value.source : undefined} observedAt={landing.state === "read" ? landing.value.observedAt : undefined} />}
+            balance={<TransferBalance shown={shownHolding(landing, arrives)} />}
           />
         }
       />
@@ -530,29 +519,6 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
         {action}
       </div>
     </section>
-  );
-}
-
-/**
- * A balance in a Transfer card's last line: the figure, then the time it was
- * read; the endpoint that answered is in its title, so the figure keeps its
- * source and age without a second line.
- */
-function BalanceLine({ reading, atoms, decimals, symbol, source, observedAt }: {
-  reading: Reading<unknown> | undefined;
-  atoms: bigint | undefined;
-  decimals: number;
-  symbol: string;
-  source: string | undefined;
-  observedAt: string | undefined;
-}) {
-  if (!reading || reading.state === "reading") return <span>Reading balance</span>;
-  if (reading.state === "unavailable") return <span title={reading.reason}>Balance unavailable</span>;
-  if (atoms === undefined || !observedAt) return <span>Balance: no observation</span>;
-  return (
-    <span title={`Read through ${source} at ${new Date(observedAt).toLocaleTimeString()}`}>
-      Balance {formatBalance(atoms, decimals)} {symbol}, {clock(observedAt)}
-    </span>
   );
 }
 
