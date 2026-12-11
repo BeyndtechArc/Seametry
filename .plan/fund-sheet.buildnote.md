@@ -7,9 +7,11 @@ Template:    none new. Modal sheet holding a transfer composed like the
 Question:    What do I send, from which chain, what arrives in this wallet,
              what does it cost, and what do I press next?
 Sections:    1 You send: which token on which chain, from which EVM wallet,
-               and how much the quote asks for.
-             2 You receive: USDC or SOL, into this Solana wallet, and how
-               much should arrive (typed, or fixed by the shortfall).
+               how much (typed, or the quote's answer), what that wallet
+               holds of it, and quick amounts of that balance.
+             2 You receive: USDC or SOL, into this Solana wallet, how much
+               should arrive (typed, the quote's answer, or fixed by the
+               shortfall), and what the wallet holds of it now.
              3 Terms, once quoted: arrives at least, expected, fees, route,
                time, Delora's contract.
              4 Progress, once sent: sent, bridging, arrived, with the
@@ -20,14 +22,18 @@ Components:  Modal sheet (title aside added: one Info note), Asset select
              (new), Transfer card (new), Key, Continue action, Quiet
              action, Step register, Callout, Id, Info note, Lot mark.
 Data:        FUND_SOURCES (lib/chains/registry.ts) for the chains and
-             tokens; the quote from POST /api/fund/quote (amount, minOut,
+             tokens; GET /api/fund/sources for the EVM wallet's balance of
+             every source token, read through each chain's public RPC;
+             /api/wallet/balances (mainnet) for the Solana wallet's USDC and
+             SOL; the quote from POST /api/fund/quote, fixed by targetAtoms
+             or sourceAtoms (amount, minOut,
              expectedOut, cost, adapter, estimatedTimeSec, spender);
              /api/fund/status while watching. Logos are vendored under
              public/fund: chain marks from Delora's types repository
              (src/assets/icons/chains), token marks from Trust Wallet's
              assets repository, resized to 96px. No figure is shown before
-             the quote states it: You send reads "Set by the quote" until
-             then.
+             the quote states it: the side not typed reads "Set by the
+             quote" until then.
 States:      default: both cards, the source select and amount field, the
              Key reads the next step. loading: looking for EVM wallets (the
              Key busy, "Looking for a wallet"), quoting (Key busy, "Getting
@@ -38,14 +44,26 @@ States:      default: both cards, the source select and amount field, the
              funding not offered, the sheet is not reachable (unchanged).
              error: a refused amount under the receive card; a stopped
              transfer as a blocked Callout with Start again, or the
-             trackers once funds left.
+             trackers once funds left. A stop names what did not happen
+             (switching, approving, sending) and, where Seametry checked
+             first, why: too little of the token, or none of the chain's
+             coin for the network fee, read through the wallet on the
+             chain it signs; the blocked Callout's mark is red. Start
+             again clears both amounts and reads both balances again.
 Ceremony:    none.
 Names:       Fund wallet, You send, You receive, Pay with, Arrives as,
-             Amount to arrive, Set by the quote, Get a quote, Approve and
+             Amount to send, Amount to arrive, Set by the quote, Balance,
+             25%, 50%, 75%, Max, Funding stopped, Get a quote, Approve and
              send, Connect <wallet>, Connect EVM wallet, Powered by Delora,
              Sent on <chain>, Bridging, Arrived, Close Fund wallet,
              Continue to buy, Start again.
-Assumptions: 1. The Delora tag is words, not Delora's logo: no logo file is
+Assumptions: 0. Reversing the direction (Solana out to an EVM chain) is
+             not offered: the Fund step's decision record keeps Solana-origin
+             funding out of this phase, so the direction cell stays a mark.
+             Balances show the figure and the time read; the endpoint is in
+             the title rather than a second line, to keep the card's foot
+             one line.
+             1. The Delora tag is words, not Delora's logo: no logo file is
              published in Delora's repositories and its use was not cleared.
              2. Several EVM wallets in one browser: the Key reads "Connect
              EVM wallet" and opens the list of them; one wallet is

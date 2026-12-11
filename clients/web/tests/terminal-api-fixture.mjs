@@ -290,6 +290,29 @@ function mainnetRpc(request, response) {
   });
 }
 
+// The Fund step's source balances (src/lib/fund/sources.ts), read through
+// FUND_EVM_RPC_OVERRIDE as /evm/<chain>: a JSON-RPC batch of eth_getBalance
+// and balanceOf calls, answered from what a test registered for that chain
+// and address. An unregistered address holds nothing; a chain registered as
+// down answers HTTP 503, as a public endpoint out of service would.
+const evmBalances = new Map();
+const evmDown = new Set();
+
+function evmRpc(chain, request, response) {
+  readJson(request, (calls) => {
+    if (evmDown.has(chain)) {
+      writeJson(response, 503, { error: "fixture: this chain's endpoint is down" });
+      return;
+    }
+    writeJson(response, 200, calls.map(({ id, method, params }) => {
+      const address = (method === "eth_getBalance" ? params[0] : "0x" + params[0].data.slice(-40)).toLowerCase();
+      const held = evmBalances.get(`${chain}:${address}`) ?? { native: "0", tokens: {} };
+      const atoms = method === "eth_getBalance" ? held.native : held.tokens[params[0].to.toLowerCase()] ?? "0";
+      return { jsonrpc: "2.0", id, result: "0x" + BigInt(atoms).toString(16) };
+    }));
+  });
+}
+
 function readJson(request, then) {
   let raw = "";
   request.on("data", (chunk) => { raw += chunk; });
@@ -348,6 +371,21 @@ const server = createServer((request, response) => {
   }
   if (path === "/fixture/mainnet-balance" && request.method === "POST") {
     readJson(request, ({ owner, usdc = "0", lamports = "0" }) => { mainnetBalances.set(owner, { usdc, lamports }); writeJson(response, 200, { owner, usdc, lamports }); });
+    return;
+  }
+  if (path.startsWith("/evm/") && request.method === "POST") {
+    evmRpc(path.slice("/evm/".length), request, response);
+    return;
+  }
+  if (path === "/fixture/evm-balance" && request.method === "POST") {
+    readJson(request, ({ chain, address, native = "0", tokens = {} }) => {
+      evmBalances.set(`${chain}:${address.toLowerCase()}`, { native, tokens: Object.fromEntries(Object.entries(tokens).map(([token, atoms]) => [token.toLowerCase(), atoms])) });
+      writeJson(response, 200, { chain, address });
+    });
+    return;
+  }
+  if (path === "/fixture/evm-down" && request.method === "POST") {
+    readJson(request, ({ chain, down = true }) => { if (down) evmDown.add(chain); else evmDown.delete(chain); writeJson(response, 200, { chain, down }); });
     return;
   }
   if (path === "/fixture/delora-misroute" && request.method === "POST") {

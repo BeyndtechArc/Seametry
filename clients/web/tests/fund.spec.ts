@@ -7,7 +7,7 @@ import { firstAmount, grossUp, sizeFunding } from "../src/lib/fund/sizing";
 import { fundingState, vendorCheckDue } from "../src/lib/fund/state";
 import { encodeAllowance, encodeApprove, hexQuantity } from "../src/lib/fund/evm";
 import { feeBpsOf } from "../src/lib/fund/fee";
-import { arrivalTarget } from "../src/lib/fund/arrival";
+import { arrivalTarget, sendAmount } from "../src/lib/fund/arrival";
 import { formatPercentHundredths, totalFundingCost } from "../src/lib/fund/cost";
 
 // Pure rules only: no build, no wallet, no network. Every quote here is a
@@ -259,6 +259,14 @@ test("a typed amount to arrive becomes atoms of the asset's scale, and what is n
   expect(arrivalTarget("0", "SOL")).toEqual({ refused: "The amount to arrive must be more than zero." });
   expect(arrivalTarget("abc", "USDC")).toHaveProperty("refused");
   expect(arrivalTarget("0.0000001", "USDC")).toEqual({ refused: 'This asset carries 6 decimal places; "0.0000001" has 7.' });
+});
+
+test("an amount to send is read in the source token's own decimals, and nothing or zero is refused before any quote", () => {
+  const usdt = { symbol: "USDT", decimals: 6 };
+  expect(sendAmount("12.5", usdt)).toEqual({ atoms: "12500000" });
+  expect(sendAmount("", usdt)).toEqual({ refused: "Type how much USDT to send." });
+  expect(sendAmount("0", usdt)).toEqual({ refused: "The amount to send must be more than zero." });
+  expect(sendAmount("0.0000001", usdt)).toEqual({ refused: 'This asset carries 6 decimal places; "0.0000001" has 7.' });
 });
 
 const capturedBody = (name: string) => captured(name).body as Record<string, unknown>;

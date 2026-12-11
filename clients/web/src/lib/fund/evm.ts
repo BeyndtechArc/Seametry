@@ -1,6 +1,7 @@
-// The two ERC-20 calls the Fund step makes, encoded by hand rather than with
-// an ABI library: approve(address,uint256) and allowance(address,address)
-// are fixed layouts, and a library would be the only reason to ship one.
+// The ERC-20 calls the Fund step makes, encoded by hand rather than with an
+// ABI library: approve(address,uint256), allowance(address,address) and
+// balanceOf(address) are fixed layouts, and a library would be the only
+// reason to ship one.
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
@@ -25,6 +26,10 @@ export function encodeApprove(spender: string, amount: bigint): string {
 
 export function encodeAllowance(owner: string, spender: string): string {
   return "0xdd62ed3e" + addressWord(owner) + addressWord(spender);
+}
+
+export function encodeBalanceOf(owner: string): string {
+  return "0x70a08231" + addressWord(owner);
 }
 
 /** A JSON-RPC quantity: lowercase hex with no leading zeroes. */

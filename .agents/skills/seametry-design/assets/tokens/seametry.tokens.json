@@ -89,7 +89,7 @@
       },
       "status": {
         "$type": "color",
-        "$description": "Reserved for purchase outcome icons. Meaning is repeated in text.",
+        "$description": "Reserved for outcome marks: purchase outcome icons, and error for a blocked Callout's mark cell and a stopped Step register mark. Meaning is repeated in text.",
         "success": {
           "$value": "#8FCBA4"
         },
@@ -215,7 +215,7 @@
       },
       "status": {
         "$type": "color",
-        "$description": "Reserved for purchase outcome icons. Meaning is repeated in text.",
+        "$description": "Reserved for outcome marks: purchase outcome icons, and error for a blocked Callout's mark cell and a stopped Step register mark. Meaning is repeated in text.",
         "success": {
           "$value": "#2E6947"
         },

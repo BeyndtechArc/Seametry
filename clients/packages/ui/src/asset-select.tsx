@@ -15,6 +15,8 @@ export type AssetOption = {
   logo?: string;
   /** The chain's mark, a file the site serves, shown as a badge on the token's. */
   chainLogo?: string;
+  /** What the holder holds of it, already in words, shown at the row's end. */
+  amount?: string;
 };
 
 /** components.md, Asset select: the token's mark with its chain's as a badge. */
@@ -138,7 +140,8 @@ export function AssetSelect({ label, options, value, onChange, disabled = false 
             >
               <AssetMark option={option} />
               <AssetWords option={option} />
-              {option.key === chosen.key ? <Icon name="check" className={styles.tick} aria-hidden="true" /> : null}
+              {option.amount !== undefined ? <span className={styles.held}>{option.amount}</span> : null}
+              {option.key === chosen.key ? <Icon name="check" className={styles.tick} aria-hidden="true" /> : <span className={styles.tick} aria-hidden="true" />}
             </li>
           ))}
         </ul>
@@ -151,7 +154,7 @@ export function AssetSelect({ label, options, value, onChange, disabled = false 
  * components.md, Transfer card: one side of a transfer. The amount is the
  * caller's: a TransferAmount the holder types, or a figure a quote stated.
  */
-export function TransferCard({ side, wallet, select, amount, message, messageId, invalid = false }: {
+export function TransferCard({ side, wallet, select, amount, message, messageId, balance, quick, invalid = false }: {
   side: string;
   wallet?: ReactNode;
   select: ReactNode;
@@ -159,6 +162,10 @@ export function TransferCard({ side, wallet, select, amount, message, messageId,
   message?: ReactNode;
   /** The message's id, for the TransferAmount that it describes. */
   messageId?: string;
+  /** What the wallet on this side holds, with when it was read. */
+  balance?: ReactNode;
+  /** QuickAmounts, set beside the balance they are fractions of. */
+  quick?: ReactNode;
   invalid?: boolean;
 }) {
   return (
@@ -171,6 +178,12 @@ export function TransferCard({ side, wallet, select, amount, message, messageId,
         {select}
         <div className={styles.amount}>{amount}</div>
       </div>
+      {balance || quick ? (
+        <div className={styles.foot}>
+          <span className={styles.balance}>{balance}</span>
+          {quick}
+        </div>
+      ) : null}
       {message ? <p className={styles.message} id={messageId}>{message}</p> : null}
     </section>
   );
@@ -202,6 +215,21 @@ export function TransferAmount({ label, value, onChange, placeholder, describedB
         if (typedFits(event.currentTarget.value, "decimal")) onChange(event.currentTarget.value);
       }}
     />
+  );
+}
+
+/**
+ * components.md, Transfer card, quick amounts: fractions of what the wallet
+ * holds, typed into the amount for the holder. Their arithmetic is the
+ * caller's, in atoms.
+ */
+export function QuickAmounts({ label, choices, disabled = false }: { label: string; choices: { label: string; pick: () => void }[]; disabled?: boolean }) {
+  return (
+    <span className={styles.quick} role="group" aria-label={label}>
+      {choices.map((choice) => (
+        <button key={choice.label} type="button" disabled={disabled} onClick={choice.pick}>{choice.label}</button>
+      ))}
+    </span>
   );
 }
 

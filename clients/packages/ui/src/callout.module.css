@@ -28,9 +28,11 @@
   background: var(--sm-status-warning);
 }
 
+/* An error carries the one red the system allows outside a
+   drawing (SKILL.md, Non-negotiables). */
 .callout[data-tone="blocked"] .mark {
-  color: var(--sm-text-inverse);
-  background: var(--sm-surface-inverse);
+  color: var(--sm-surface-ground);
+  background: var(--sm-status-error);
 }
 
 .callout[data-tone="done"] .mark {

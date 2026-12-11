@@ -27,6 +27,15 @@ export type FundSource = ChainEntry & {
   /** The Delora Diamond every quote's call and approval must name. */
   diamond: string;
   explorerTx: string;
+  /** The chain's own coin, which pays its network fee. */
+  native: { symbol: string; decimals: number };
+  /**
+   * A public JSON-RPC endpoint the server reads the holder's source
+   * balances through, so the panel can show them on every chain without
+   * asking the wallet to switch. The wallet's own reading, on the chain it
+   * signs on, still decides before anything is sent.
+   */
+  rpc: string;
   tokens: FundToken[];
 };
 
@@ -35,6 +44,7 @@ const USDC = "USDC";
 const base: FundSource = {
   key: "base", name: "Base", family: "evm", deloraChainId: 8453, evmChainId: 8453, fundFrom: true, fundInto: false,
   diamond: "0x12B797D9d7947c4cb97e87178182835e31530597", explorerTx: "https://basescan.org/tx/",
+  native: { symbol: "ETH", decimals: 18 }, rpc: "https://mainnet.base.org",
   tokens: [
     { symbol: USDC, address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
     { symbol: "USDT", address: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", decimals: 6 },
@@ -43,21 +53,26 @@ const base: FundSource = {
 const ethereum: FundSource = {
   key: "ethereum", name: "Ethereum", family: "evm", deloraChainId: 1, evmChainId: 1, fundFrom: true, fundInto: false,
   diamond: "0x8FE04AcCD609b7Aa08a03Ef7cfa2B04E2A1A5d3d", explorerTx: "https://etherscan.io/tx/",
+  native: { symbol: "ETH", decimals: 18 }, rpc: "https://ethereum-rpc.publicnode.com",
   tokens: [{ symbol: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 }],
 };
 const arbitrum: FundSource = {
   key: "arbitrum", name: "Arbitrum", family: "evm", deloraChainId: 42161, evmChainId: 42161, fundFrom: true, fundInto: false,
   diamond: "0x12B797D9d7947c4cb97e87178182835e31530597", explorerTx: "https://arbiscan.io/tx/",
+  native: { symbol: "ETH", decimals: 18 }, rpc: "https://arb1.arbitrum.io/rpc",
   tokens: [{ symbol: USDC, address: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", decimals: 6 }],
 };
 const optimism: FundSource = {
   key: "optimism", name: "Optimism", family: "evm", deloraChainId: 10, evmChainId: 10, fundFrom: true, fundInto: false,
   diamond: "0x12B797D9d7947c4cb97e87178182835e31530597", explorerTx: "https://optimistic.etherscan.io/tx/",
+  native: { symbol: "ETH", decimals: 18 }, rpc: "https://mainnet.optimism.io",
   tokens: [{ symbol: USDC, address: "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85", decimals: 6 }],
 };
 const polygon: FundSource = {
   key: "polygon", name: "Polygon", family: "evm", deloraChainId: 137, evmChainId: 137, fundFrom: true, fundInto: false,
   diamond: "0x12B797D9d7947c4cb97e87178182835e31530597", explorerTx: "https://polygonscan.com/tx/",
+  // polygon-rpc.com answered "API key disabled" on 11 December 2026.
+  native: { symbol: "POL", decimals: 18 }, rpc: "https://polygon-bor-rpc.publicnode.com",
   tokens: [{ symbol: USDC, address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 }],
 };
 // Listed and off: no Seametry buy venue is on Robinhood Chain, and its only
@@ -66,6 +81,9 @@ const polygon: FundSource = {
 const robinhood: FundSource = {
   key: "robinhood", name: "Robinhood Chain", family: "evm", deloraChainId: 4663, evmChainId: 4663, fundFrom: false, fundInto: false,
   diamond: "0x099Cf17C8fA5C1c0E3B8cd2367819240E7680413", explorerTx: "https://robinhoodchain.blockscout.com/tx/",
+  // Off, so never read. ETH as its fee coin is assumed, not checked; check
+  // it before turning the chain on.
+  native: { symbol: "ETH", decimals: 18 }, rpc: "",
   tokens: [{ symbol: "USDG", address: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", decimals: 6 }],
 };
 // Solana is where Seametry buys. Funding from Solana is not in this phase:
