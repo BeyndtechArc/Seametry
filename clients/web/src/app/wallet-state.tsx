@@ -6,13 +6,14 @@ import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ContinueAction, QuietAction } from "@seametry/ui";
 import { Icon } from "@seametry/ui/icons";
+import { Id } from "@seametry/ui/id";
 import { formatAmount, formatBalance } from "@/lib/amount";
 import { relativeEvidenceAge } from "@/lib/storm-fixture";
 import type { Balances } from "@/lib/wallet/balances";
 import { announceSessionChange, useAccountSession } from "@/lib/account-session";
 import { authClient } from "@/lib/auth-client";
 import { signInWithSolana, type SignInWallet } from "@/lib/solana-sign-in";
-import { AccountMenu, copyText, realEmail, useLinkedWallets, useSignInMethods } from "./account-menu";
+import { AccountMenu, realEmail, useLinkedWallets, useSignInMethods } from "./account-menu";
 import { walletNetwork } from "@/lib/wallet-provider";
 import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
 import { NetworkBadge } from "./app/_shell/page-header";
@@ -102,7 +103,6 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
   const [choosing, setChoosing] = useState<false | "connect" | "link">(false);
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const [copied, setCopied] = useState(false);
   // After the modal connects a wallet, the disclosure opens on its balances,
   // as it did when the wallet list lived inside it.
   const details = useRef<HTMLDetailsElement>(null);
@@ -200,7 +200,7 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
               <b>{wallet.adapter.name}</b>
               <NetworkBadge network={networkName} />
             </header>
-            <code>{address}</code>
+            <Id value={address} label="wallet address" />
             {wrongNetwork ? <p role="alert" className={styles.authProblem}>{wallet.adapter.name} is not set to Solana {network}. Switch its network to {network}.</p> : null}
             {linked === false ? (
               <div className={styles.connectProblem}>
@@ -210,11 +210,9 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
             ) : null}
             <Holdings reading={reading} network={network} />
             <div className={styles.connectActions}>
-              <QuietAction aria-label="Copy address" onClick={async () => setCopied(await copyText(address))}>Copy address</QuietAction>
               <QuietAction onClick={switchWallet}>Switch wallet</QuietAction>
               <QuietAction icon="wallet" onClick={() => void disconnect()}>Disconnect wallet</QuietAction>
             </div>
-            {copied ? <p role="status">Address copied</p> : null}
           </div>
         ) : null}
         {user ? (

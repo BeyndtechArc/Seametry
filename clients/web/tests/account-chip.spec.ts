@@ -73,11 +73,32 @@ test("a wallet-only account: short address, no email yet, its short id, and copy
   await expect(menu(page)).toContainText("No email yet");
   await expect(menu(page)).toContainText("Account account-");
   await expect(menu(page)).toContainText("Signed in with a wallet");
-  await expect(menu(page).getByRole("listitem").filter({ hasText: address })).toHaveCount(1);
+  const linkedRow = menu(page).getByRole("listitem").filter({ has: page.locator(`code[title="${address}"]`) });
+  await expect(linkedRow).toHaveCount(1);
+  await expect(linkedRow).toHaveText("4vJ9JU…MAnX1d");
   await shot(page, "menu-wallet-only");
-  await menu(page).getByRole("button", { name: `Copy ${address}` }).first().click();
-  await expect(menu(page).getByRole("status").filter({ hasText: "Address copied" })).toBeVisible();
+  const copyLinked = linkedRow.getByRole("button", { name: `Copy ${address}` });
+  await copyLinked.click();
+  await expect(linkedRow.getByRole("button", { name: `Copied ${address}` })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+});
+
+test("the connected wallet shows its short address with a copy icon beside it, not a Copy address button", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await signedIn(page, walletOnly);
+  await registerTestWallet(page, { trusted: true });
+  await chosenBefore(page);
+  await page.goto("/app/allocation");
+  await chip(page).click();
+  const connected = page.getByTestId("wallet-account");
+  await expect(connected.locator(`code[title="${address}"]`)).toHaveText("4vJ9JU…MAnX1d");
+  await expect(connected.getByText("Copy address")).toHaveCount(0);
+  const copy = connected.getByRole("button", { name: "Copy wallet address" });
+  await expect(copy).toHaveText("");
+  await copy.click();
+  await expect(connected.getByRole("button", { name: "Copied wallet address" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+  await shot(page, "menu-connected-copy");
 });
 
 test("a wallet plus email: the email's initial sits in the chip, and the menu names both methods", async ({ page }) => {
@@ -106,7 +127,7 @@ test("Google with no wallet: the chip offers to link one, and linking signs with
   await page.getByRole("dialog", { name: "Link a wallet" }).getByRole("button", { name: "Connect Test wallet" }).click();
   await expect(page.getByRole("dialog", { name: "Link a wallet" })).toBeHidden();
   expect(calls.verify).toBe(1);
-  await expect(menu(page).getByRole("listitem").filter({ hasText: address })).toHaveCount(1);
+  await expect(menu(page).getByRole("listitem").filter({ has: page.locator(`code[title="${address}"]`) })).toHaveCount(1);
 });
 
 test("while the balance is read, the chip shows a placeholder, not a number", async ({ page }) => {

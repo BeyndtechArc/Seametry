@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { QuietAction } from "@seametry/ui";
+import { Id } from "@seametry/ui/id";
 import type { AccountUser } from "@/lib/account-session";
 import styles from "./site.module.css";
 
@@ -67,15 +68,6 @@ export function methodsSentence(methods: string[] | undefined) {
   return `Signed in with ${methods.length === 1 ? methods[0] : `${methods.slice(0, -1).join(", ")} and ${methods.at(-1)}`}`;
 }
 
-export async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * The account half of the header menu: who is signed in, how, the wallets the
  * account linked, and the way to link another or sign out. Deleting the
@@ -89,7 +81,6 @@ export function AccountMenu({ user, wallets, methods, onLink, onSignOut, working
   onSignOut: () => void;
   working: boolean;
 }) {
-  const [copied, setCopied] = useState<string>();
   const email = realEmail(user);
   return (
     <section className={styles.accountMenu} data-testid="account-menu" aria-label="Account">
@@ -103,13 +94,11 @@ export function AccountMenu({ user, wallets, methods, onLink, onSignOut, working
         <ul>
           {wallets.map((wallet) => (
             <li key={wallet.address}>
-              <code>{wallet.address}</code>
-              <QuietAction aria-label={`Copy ${wallet.address}`} onClick={async () => setCopied((await copyText(wallet.address)) ? wallet.address : undefined)}>Copy</QuietAction>
+              <Id value={wallet.address} label={wallet.address} />
             </li>
           ))}
         </ul>
       )}
-      {copied ? <p role="status">Address copied</p> : null}
       <div className={styles.connectActions}>
         <QuietAction icon="wallet" disabled={working} onClick={onLink}>{wallets?.length ? "Link another wallet" : "Link a wallet"}</QuietAction>
         <QuietAction disabled={working} onClick={onSignOut}>Sign out</QuietAction>
