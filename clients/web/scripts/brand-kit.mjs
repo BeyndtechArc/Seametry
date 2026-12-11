@@ -103,19 +103,14 @@ function oneInkMark(colour, id) {
 }
 
 /**
- * The mark in two greens and no outline, for the banner: what is green in
- * colour turns dark, what is violet takes the brand green, and the black
- * details take the ground they sit on. Storm's banner sketch (11 December
- * 2026) set the mark this way on the touchstone, where the black outlines
- * would vanish into the ground and leave the keys ragged.
+ * The mark in two greens with its outlines, as Storm coloured it on 11
+ * December 2026 for the banner: the keys and discs in brand.deepGreen, the
+ * bands, collars and tips that are violet in colour in brand.green, and the
+ * violet left out. The drawing is otherwise untouched.
  */
-function tonalMark(body, bands, ground) {
-  const tone = { [colourToken("brand.green")]: body, [colourToken("brand.violet")]: bands, [ink]: ground };
-  return paths
-    .filter((path) => path.fill)
-    .map((path) => `<path d="${path.d}" fill="${tone[path.fill]}"${path.fillRule ? ` fill-rule="${path.fillRule}"` : ""}/>`)
-    .join("");
-}
+const twoGreenMark = colourMark
+  .replace(new RegExp(`fill="${colourToken("brand.green")}"`, "gi"), `fill="${colourToken("brand.deepGreen")}"`)
+  .replace(new RegExp(`fill="${colourToken("brand.violet")}"`, "gi"), `fill="${colourToken("brand.green")}"`);
 
 /** The mark's ink, measured by the renderer, outlines included. */
 const markInk = (() => {
@@ -320,20 +315,21 @@ function diamondField({ x0, y0, columns, rows, pitch, radius, openness, random }
 }
 
 /**
- * The banner, after Storm's sketch of 11 December 2026: the house lockup on
- * the touchstone in the two-green mark, its name in the primary text tone and
- * its descriptor in the tertiary, as the dark header sets them; a field of
- * brand-green diamonds across the lower part that breaks up as it rises; and
- * a short strip of the same diamonds at the top right. 1920 by 1080, the 16
- * by 9 of a cover slide and a video frame.
+ * The banner, after Storm's sketch and review of 11 December 2026: the house
+ * lockup in the two-green mark, its name in the primary text tone and its
+ * descriptor in the tertiary, as the dark header sets them, on the dark
+ * raised surface, since the touchstone itself read too dark behind the deep
+ * green; a field of brand-green diamonds across the lower part that breaks up
+ * as it rises; and a short strip of the same diamonds along the top edge at
+ * the right. 1920 by 1080, the 16 by 9 of a cover slide and a video frame.
  */
 function bannerSvg() {
   const [width, height] = [1920, 1080];
-  const ground = colourToken("theme.dark.surface.ground");
+  const ground = colourToken("theme.dark.surface.raised");
   const green = colourToken("brand.green");
-  const parts = lockupParts(tonalMark(colourToken("scale.touch.200"), green, ground), { name: colourToken("theme.dark.text.primary"), descriptor: colourToken("theme.dark.text.tertiary") });
+  const parts = lockupParts(twoGreenMark, { name: colourToken("theme.dark.text.primary"), descriptor: colourToken("theme.dark.text.tertiary") });
   const box = union(parts.map((part) => part.ink));
-  const scale = (0.2 * height) / nav.markBox;
+  const scale = (0.3 * height) / nav.markBox;
   const x = width / 2 - ((box.x0 + box.x1) / 2) * scale;
   const y = 0.36 * height - ((box.y0 + box.y1) / 2) * scale;
   const pitch = 24;
@@ -345,7 +341,7 @@ function bannerSvg() {
     openness: (row) => 0.6 * Math.max(0, 1 - row / (fieldRows - 3)),
   });
   const strip = diamondField({
-    x0: Math.round((0.65 * width) / pitch) * pitch + pitch / 2, y0: 3 * pitch, columns: Math.round((0.17 * width) / pitch), rows: 2, pitch, radius, random,
+    x0: Math.round((0.65 * width) / pitch) * pitch + pitch / 2, y0: pitch / 2, columns: Math.round((0.17 * width) / pitch), rows: 2, pitch, radius, random,
     openness: () => 0,
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><title>Seametry</title><rect width="${width}" height="${height}" fill="${ground}"/><path fill="${green}" d="${field}${strip}"/><g transform="translate(${round(x)} ${round(y)}) scale(${fine(scale)})">${parts.map((part) => part.body).join("")}</g></svg>\n`;
@@ -416,7 +412,7 @@ const note = [
   "  stacked   the mark over the name and its descriptor, black and white",
   "  wordmark  the name alone, and the name over its descriptor, black and white",
   "  icon      the colour mark on a square ground, for avatars and app tiles",
-  "  banner    the lockup over a field of diamonds, 16 by 9, for covers and headers",
+  "  banner    the lockup in the two-green mark over a field of diamonds, 16 by 9",
   "",
   "Every file is an SVG, and a PNG with a transparent ground at the sizes in its name.",
   "Mark PNG sizes are heights, every other PNG size is a width. Icons and the banner are opaque.",

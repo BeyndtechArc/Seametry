@@ -640,6 +640,10 @@
       "$value": "#98AD39",
       "$description": "The keys and discs. The same value as accent.touch."
     },
+    "deepGreen": {
+      "$value": "#525E1E",
+      "$description": "The keys and discs in the two-green mark, where brand.green takes the bands and the violet is left out (Storm, 11 December 2026). The banner draws the mark this way."
+    },
     "violet": {
       "$value": "#9370AC",
       "$description": "The bands, collars and key tips."

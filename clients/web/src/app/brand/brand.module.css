@@ -47,16 +47,23 @@
   font-size: var(--sm-font-size-small);
 }
 
-/* The banner is opaque and carries its own ground, so it fills its frame
-   edge to edge rather than sitting on a plate. */
-.heroBanner {
-  min-width: 0;
+.heroPlates {
+  display: grid;
+  gap: var(--sm-space-3);
+}
+
+.plate {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  padding: var(--sm-space-8);
+  background: var(--sm-surface-ground);
   border: 0.5px solid var(--sm-line-strong);
 }
 
-.heroBanner img {
-  display: block;
-  width: 100%;
+.plate img {
+  width: 72%;
+  min-width: 0;
   height: auto;
 }
 

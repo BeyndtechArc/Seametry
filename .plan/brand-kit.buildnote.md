@@ -7,19 +7,20 @@ Question:    Can a partner take the Seametry mark, lockup, colours and type
              from one page, in the format their tool needs, and place them
              the way the house places them?
 Sections:    Hero: what is this page, and where is everything at once
-             (the one Key: Download the brand kit, a zip of every file),
-             with the banner beside the words as the page's picture.
-             01 The mark: which mark file do I use on my ground?
-             02 The lockup: how do the mark, the name and what it is sit
+             (the one Key: Download the brand kit, a zip of every file).
+             01 The banner: what goes on a cover slide or a page header?
+                It takes the content column's full width (Storm, 11
+                December 2026).
+             02 The mark: which mark file do I use on my ground?
+             03 The lockup: how do the mark, the name and what it is sit
                 together, horizontal and stacked, and the wordmark alone?
-             03 Icons and banner: what goes in a square avatar or app
-                slot, and on a cover slide or a page header?
-             04 Space and size: how much room and how small?
-             05 Colour: which values reproduce the mark?
-             06 Type: which faces set the name and the words, and where
+             04 Icons: what goes in a square avatar or app slot?
+             05 Space and size: how much room and how small?
+             06 Colour: which values reproduce the mark?
+             07 Type: which faces set the name and the words, and where
                 do I get them?
-             07 The name: how is Seametry written and described?
-             08 Using the mark: what does using it say, and who do I ask?
+             08 The name: how is Seametry written and described?
+             09 Using the mark: what does using it say, and who do I ask?
              (A misuse section was built and removed at Storm's request, 11
              December 2026.)
 Components:  Section heading (public-shell.tsx), Route action as the Key
@@ -77,13 +78,15 @@ Assumptions: 1. Clear space is one quarter of the mark's height on every
              is allowed, so no green surface is larger than a chip.
              7. Artwork.png and the X banner are campaign images, not the
              identity, and are left out of the kit. The kit's own banner is
-             drawn from Storm's sketch of 11 December 2026: the house lockup
-             on the touchstone with the mark in two greens and no outline
-             (scale.touch.200 for the body, brand.green for the bands),
-             the name in dark text.primary, the descriptor in
-             text.tertiary, and a field of brand-green diamonds across the
+             drawn from Storm's sketch and review of 11 December 2026: the
+             house lockup at three tenths of the banner's height, on the
+             dark raised surface (the touchstone read too dark), with the
+             mark in Storm's two greens and its outlines kept
+             (brand.deepGreen for the keys and discs, brand.green for what
+             is violet in colour, the violet left out), the name in dark
+             text.primary, the descriptor in text.tertiary, and a field of brand-green diamonds across the
              lower 37 percent that breaks into gaps as it rises, plus a two
-             row strip at the top right. The gaps come from a seeded
+             row strip on the top edge at the right. The gaps come from a seeded
              generator, so every build draws the same file. Each diamond is
              8px across at 1920 wide, so no green area is larger than a
              chip.

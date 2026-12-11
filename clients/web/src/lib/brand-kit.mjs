@@ -55,7 +55,7 @@ export const icons = [
 
 /** @type {KitAsset[]} */
 export const banners = [
-  { id: "banner-dark", name: "Banner on the touchstone", use: "Cover slides, page headers and link previews, 16 by 9.", ground: "dark", pngSizes: [1920, 3840] },
+  { id: "banner-dark", name: "Banner, dark", use: "Cover slides, page headers and link previews, 16 by 9.", ground: "dark", pngSizes: [1920, 3840] },
 ];
 
 export const allAssets = [...marks, ...lockups, ...stackedLockups, ...wordmarks, ...icons, ...banners];
@@ -88,6 +88,7 @@ export const spacing = {
 export const colours = [
   { name: "Mark green", token: "brand.green", job: "The keys and the discs." },
   { name: "Mark violet", token: "brand.violet", job: "The bands, collars and key tips." },
+  { name: "Deep green", token: "brand.deepGreen", job: "The keys and discs in the two-green mark, where Mark green takes the bands." },
   { name: "Ink", token: "brand.ink", job: "The drawing's outline, the black mark and the name on light grounds." },
   { name: "The certificate", token: "theme.light.surface.ground", job: "The house's light ground." },
   { name: "The touchstone", token: "theme.dark.surface.ground", job: "The house's dark ground." },

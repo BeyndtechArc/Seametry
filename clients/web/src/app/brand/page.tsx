@@ -30,14 +30,26 @@ export default async function BrandPage() {
             <span>{fileCount} files and a note on colour and space, in one zip</span>
           </div>
         </div>
-        <div className={styles.heroBanner}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- next/image writes an inline style attribute, which this site's CSP refuses; an SVG needs none of its optimisation. */}
-          <img src={kitFile(svgFile("banner-dark"))} alt="The Seametry banner: the lockup on the dark ground over a field of green diamonds" />
+        <div className={styles.heroPlates}>
+          <div className={styles.plate} data-sm-theme="light">
+            {/* eslint-disable-next-line @next/next/no-img-element -- next/image writes an inline style attribute, which this site's CSP refuses; an SVG needs none of its optimisation. */}
+            <img src={kitFile(svgFile("lockup-black"))} alt="The Seametry lockup in black on the light ground" />
+          </div>
+          <div className={styles.plate} data-sm-theme="dark">
+            {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
+            <img src={kitFile(svgFile("lockup-white"))} alt="The Seametry lockup in white on the dark ground" />
+          </div>
         </div>
       </header>
 
+      <section className={styles.section} aria-labelledby="brand-banner">
+        <SectionHeading index="01" title={["The banner sets the lockup over a field of diamonds,", "for covers, headers and link previews."]} />
+        <p className={styles.sizeNote} id="brand-banner">16 by 9, opaque, the mark in its two greens. PNG sizes are widths in pixels.</p>
+        {banners.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="banner" sizeUnit="wide" />)}
+      </section>
+
       <section className={styles.section} aria-labelledby="brand-mark">
-        <SectionHeading index="01" title={["One mark, three keys over three discs,", "in colour first, in one ink where colour cannot go."]} />
+        <SectionHeading index="02" title={["One mark, three keys over three discs,", "in colour first, in one ink where colour cannot go."]} />
         <p className={styles.sizeNote} id="brand-mark">PNG sizes are the mark&apos;s height in pixels.</p>
         <div className={styles.specimens}>
           {marks.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="mark" sizeUnit="tall" />)}
@@ -45,7 +57,7 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-lockup">
-        <SectionHeading index="02" title={["The lockup sets the name over what it is, beside the mark,", "drawn as the site's own header draws it."]} />
+        <SectionHeading index="03" title={["The lockup sets the name over what it is, beside the mark,", "drawn as the site's own header draws it."]} />
         <p className={styles.sizeNote} id="brand-lockup">
           The lockup is the header&apos;s Brand mark drawn larger from the same values: the name in Sentient over {descriptor} in Switzer, low beside the mark.
           Lockups and wordmarks come in black and white only. Every word is outlined, so no font is needed to place a file. PNG sizes are widths in pixels.
@@ -65,20 +77,15 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-icons">
-        <SectionHeading index="03" title={["Squares and covers carry the mark on a ground,", "the certificate or the touchstone, never cropped."]} />
-        <p className={styles.sizeNote} id="brand-icons">Icon PNG sizes are the square&apos;s edge in pixels; 400 fits an X or LinkedIn avatar. Banner PNG sizes are widths.</p>
-        <h3 className={styles.groupTitle}>Icon</h3>
+        <SectionHeading index="04" title={["A square slot takes the mark on a ground,", "the certificate or the touchstone, never cropped."]} />
+        <p className={styles.sizeNote} id="brand-icons">PNG sizes are the square&apos;s edge in pixels. 400 fits an X or LinkedIn avatar.</p>
         <div className={styles.specimens}>
           {icons.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="square" sizeUnit="square" />)}
-        </div>
-        <h3 className={styles.groupTitle}>Banner</h3>
-        <div className={styles.specimens} data-shape="wide">
-          {banners.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="banner" sizeUnit="wide" />)}
         </div>
       </section>
 
       <section className={styles.section} aria-labelledby="brand-space">
-        <SectionHeading index="04" title={["Give the mark a quarter of its height on every side,", "and never set it smaller than it reads."]} />
+        <SectionHeading index="05" title={["Give the mark a quarter of its height on every side,", "and never set it smaller than it reads."]} />
         <div className={styles.spaceGrid} id="brand-space">
           <figure className={styles.clearSpace} data-sm-theme="light">
             <div className={styles.clearSpaceBox}>
@@ -105,7 +112,7 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-colour">
-        <SectionHeading index="05" title={["Two inks and an outline make the mark,", "set on the house's two grounds."]} />
+        <SectionHeading index="06" title={["The mark's greens, its violet and its outline,", "set on the house's two grounds."]} />
         <ul className={styles.colours} id="brand-colour">
           {colours.map((colour) => <ColourChip key={colour.token} colour={colour} />)}
         </ul>
@@ -113,7 +120,7 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-type">
-        <SectionHeading index="06" title={["Sentient sets the name and the figures,", "Switzer the words, Fragment Mono the addresses."]} />
+        <SectionHeading index="07" title={["Sentient sets the name and the figures,", "Switzer the words, Fragment Mono the addresses."]} />
         <div className={styles.typeGrid} id="brand-type">
           <article className={styles.typeSpecimen} data-face="display">
             <span>Sentient, from Fontshare</span>
@@ -138,7 +145,7 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-name">
-        <SectionHeading index="07" title={["Seametry is one word with one capital,", "described in the house's own lines."]} />
+        <SectionHeading index="08" title={["Seametry is one word with one capital,", "described in the house's own lines."]} />
         <div className={styles.nameGrid} id="brand-name">
           <dl className={styles.rules}>
             <div>
@@ -168,7 +175,7 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-use">
-        <SectionHeading index="08" title={["Using the mark names Seametry,", "and does not by itself say Seametry endorses you."]} />
+        <SectionHeading index="09" title={["Using the mark names Seametry,", "and does not by itself say Seametry endorses you."]} />
         <div className={styles.use} id="brand-use">
           <p>
             Use the mark and the name to refer to Seametry, to link to it, and to show an integration

@@ -251,6 +251,7 @@ export const tokens = {
   },
   "brand": {
     "green": "#98AD39",
+    "deepGreen": "#525E1E",
     "violet": "#9370AC",
     "ink": "#000000",
     "white": "#FFFFFF"
