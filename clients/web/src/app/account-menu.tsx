@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { QuietAction } from "@seametry/ui";
 import { Id } from "@seametry/ui/id";
+import { List, ListRow } from "@seametry/ui/list";
 import type { AccountUser } from "@/lib/account-session";
 import styles from "./site.module.css";
 
@@ -68,41 +68,60 @@ export function methodsSentence(methods: string[] | undefined) {
   return `Signed in with ${methods.length === 1 ? methods[0] : `${methods.slice(0, -1).join(", ")} and ${methods.at(-1)}`}`;
 }
 
+/** One row of the header menu: what it does, and the sentence that says what follows. */
+export function MenuAction({ name, detail }: { name: string; detail: string }) {
+  return (
+    <span className={styles.menuAction}>
+      <b>{name}</b>
+      <small>{detail}</small>
+    </span>
+  );
+}
+
 /**
  * The account half of the header menu: who is signed in, how, the wallets the
- * account linked, and the way to link another or sign out. Deleting the
- * account stays on /sign-in.
+ * account linked with the connected one marked rather than repeated, and the
+ * way to link another or sign out. Deleting the account stays on /sign-in.
  */
-export function AccountMenu({ user, wallets, methods, onLink, onSignOut, working }: {
+export function AccountMenu({ user, wallets, methods, connectedAddress, onLink, onSignOut, working }: {
   user: AccountUser;
   wallets: LinkedWallet[] | undefined;
   methods: string[] | undefined;
+  connectedAddress: string | undefined;
   onLink: () => void;
   onSignOut: () => void;
   working: boolean;
 }) {
   const email = realEmail(user);
+  const linkName = wallets?.length ? "Link another wallet" : "Link a wallet";
   return (
     <section className={styles.accountMenu} data-testid="account-menu" aria-label="Account">
       <header>
         <b>{email ?? "No email yet"}</b>
         <span>Account {user.id.slice(0, 8)}</span>
+        <span>{methodsSentence(methods)}</span>
       </header>
-      <p>{methodsSentence(methods)}</p>
-      <b>Linked wallets</b>
-      {wallets === undefined ? <p role="status">Reading linked wallets.</p> : wallets.length === 0 ? <p>No wallet linked yet.</p> : (
-        <ul>
-          {wallets.map((wallet) => (
-            <li key={wallet.address}>
-              <Id value={wallet.address} label={wallet.address} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className={styles.connectActions}>
-        <QuietAction icon="wallet" disabled={working} onClick={onLink}>{wallets?.length ? "Link another wallet" : "Link a wallet"}</QuietAction>
-        <QuietAction disabled={working} onClick={onSignOut}>Sign out</QuietAction>
+      <div className={styles.linkedWallets}>
+        <b>Linked wallets</b>
+        {wallets === undefined ? <p role="status">Reading linked wallets.</p> : wallets.length === 0 ? <p>No wallet linked yet.</p> : (
+          <ul>
+            {wallets.map((wallet) => (
+              <li key={wallet.address}>
+                <Id value={wallet.address} label={wallet.address} />
+                {wallet.address === connectedAddress ? <span className={styles.connectedTag}>Connected</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
+      <List label="Account actions" className={styles.menuActions}>
+        <ListRow label={linkName} onSelect={() => { if (!working) onLink(); }}>
+          <MenuAction name={linkName} detail="Sign with the wallet to add it to this account." />
+        </ListRow>
+        <ListRow label="Sign out" onSelect={() => { if (!working) onSignOut(); }}>
+          <MenuAction name="Sign out" detail={connectedAddress ? "Ends this session in this browser. The wallet stays connected." : "Ends this session in this browser."} />
+        </ListRow>
+      </List>
     </section>
   );
 }

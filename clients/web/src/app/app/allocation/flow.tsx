@@ -8,7 +8,7 @@ import { Icon } from "@seametry/ui/icons";
 import { Banner } from "@seametry/ui/banner";
 import { Id } from "@seametry/ui/id";
 import { Identity } from "@seametry/ui/list";
-import { ModalSheet, ProcessDialog } from "@seametry/ui/modal-sheet";
+import { ProcessDialog } from "@seametry/ui/modal-sheet";
 import { describeSplit, formatAmount, parseAmount, splitByWeights, splitEvenly } from "@/lib/amount";
 import type { PreparedLeg } from "@/lib/allocation/execution";
 import type { OfferedLot, RefusedLot } from "@/lib/allocation/offer";
@@ -18,8 +18,7 @@ import { approveAndSend, NotSent } from "@/lib/execution/run";
 import { firstTouchFor, firstTouchSent } from "@/lib/first-touch";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
-import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
-import { FundStep } from "./fund";
+import { FundStep, FundWalletSheet } from "./fund";
 import styles from "./allocation.module.css";
 
 /** The wait before the hand-off to Activity: quoting every leg, then the one wallet approval. */
@@ -227,12 +226,6 @@ export function AllocationFlow({
   const [now, setNow] = useState(() => Date.now());
   const [shortfall, setShortfall] = useState<{ reason: string; measured?: Shortfall }>();
   const [funding, setFunding] = useState(false);
-  // Closing the standalone sheet, by its close control or after arrival, reads
-  // the wallet's balances again in the header, so what arrived is shown there.
-  const closeFunding = () => {
-    setFunding(false);
-    window.dispatchEvent(new Event(BALANCES_CHANGED));
-  };
 
   const [query, setQuery] = useState("");
   const [backing, setBacking] = useState("any");
@@ -715,19 +708,7 @@ export function AllocationFlow({
         ) : null}
         <p>Or lower the amount so it fits what the wallet holds. Nothing was prepared and nothing left the wallet.</p>
       </ProcessDialog>
-      {walletAddress && fundingOffered ? (
-        <ModalSheet
-          open={funding}
-          onClose={closeFunding}
-          register="Funding"
-          title="Fund wallet"
-          closeLabel="Close"
-        >
-          {funding ? (
-            <FundStep wallet={walletAddress} entry={{ from: "standalone" }} onArrived={closeFunding} onClose={closeFunding} />
-          ) : null}
-        </ModalSheet>
-      ) : null}
+      {walletAddress && fundingOffered ? <FundWalletSheet wallet={walletAddress} open={funding} onClose={() => setFunding(false)} /> : null}
     </div>
   );
 }

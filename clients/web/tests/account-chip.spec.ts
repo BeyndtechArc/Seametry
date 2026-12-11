@@ -75,7 +75,9 @@ test("a wallet-only account: short address, no email yet, its short id, and copy
   await expect(menu(page)).toContainText("Signed in with a wallet");
   const linkedRow = menu(page).getByRole("listitem").filter({ has: page.locator(`code[title="${address}"]`) });
   await expect(linkedRow).toHaveCount(1);
-  await expect(linkedRow).toHaveText("4vJ9JU…MAnX1d");
+  await expect(linkedRow.locator("code")).toHaveText("4vJ9JU…MAnX1d");
+  // The linked wallet is the connected one, so it is marked rather than read as a second wallet.
+  await expect(linkedRow).toContainText("Connected");
   await shot(page, "menu-wallet-only");
   const copyLinked = linkedRow.getByRole("button", { name: `Copy ${address}` });
   await copyLinked.click();
