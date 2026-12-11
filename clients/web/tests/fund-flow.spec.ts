@@ -240,10 +240,11 @@ test("the shortfall dialog funds from an EVM wallet, then buys again once the fu
   await dialog.getByRole("button", { name: "Fund from another chain" }).click();
   await page.clock.runFor(500);
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
-  await dialog.getByRole("button", { name: "USDC on Base" }).click();
+  await dialog.getByRole("button", { name: "Pay with, USDC on Base" }).click();
+  await dialog.getByRole("option", { name: "USDC on Base" }).click();
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "4000000" });
-  await expect(dialog).toContainText("4.040000 USDC on Base");
+  await expect(dialog.getByRole("region", { name: "You send" })).toContainText("4.040000");
   await expect(dialog).toContainText("4.000000 USDC");
   await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.020000 USDC (0.50%)");
   await expect(dialog.locator("dt", { hasText: "Seametry funding fee" })).toHaveCount(0);
@@ -279,7 +280,7 @@ test("declining the transfer in the EVM wallet says nothing was sent, and Adjust
   await page.clock.install();
   const dialog = await openShortfall(page);
   await dialog.getByRole("button", { name: "Fund from another chain" }).click();
-  await expect(dialog).toContainText("At least 0.005000000 SOL is needed.");
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText(/SOL\s*Solana\s*0\.005000000/);
   await page.clock.runFor(500);
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
   await dialog.getByRole("button", { name: "Get a quote" }).click();
@@ -323,9 +324,8 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   await dialog.getByLabel("Amount to arrive").fill("25");
   await page.clock.runFor(500);
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
-  await dialog.getByRole("button", { name: "USDC on Base" }).click();
   await dialog.getByRole("button", { name: "Get a quote" }).click();
-  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "25000000" });
+  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceToken: BASE_USDC, sourceAddress: SENDER, targetAtoms: "25000000" });
   await expect(dialog).toContainText("24.900000 USDC");
   await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.150000 USDC (0.60%)");
   await dialog.getByRole("button", { name: "Approve and send" }).click();
@@ -340,6 +340,50 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   await balanceReads;
   expect(prepares).toBe(0);
   expect(funnelKinds).toContain("fund_opened");
+});
+
+test("Fund wallet reads as one transfer panel: the source chosen from marked tokens by pointer or keyboard, nothing stated before the quote, Delora named", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: fixtureQuote }); });
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  await page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true }).getByRole("button", { name: "Fund wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+
+  await expect(dialog.getByLabel("How funding works")).toBeVisible();
+  await expect(dialog.getByText("Powered by Delora")).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "You send" })).toContainText("Set by the quote");
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("4vJ9JU");
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await expect(dialog.getByRole("region", { name: "You send" })).toContainText("0xd8dA");
+
+  const payWith = dialog.getByRole("button", { name: "Pay with, USDC on Base" });
+  await payWith.click();
+  const options = dialog.getByRole("listbox", { name: "Pay with" }).getByRole("option");
+  await expect(options).toHaveText([/USDC\s*Base/, /USDT\s*Base/, /USDC\s*Ethereum/, /USDC\s*Arbitrum/, /USDC\s*Optimism/, /USDC\s*Polygon/]);
+  const usdt = dialog.getByRole("option", { name: "USDT on Base" });
+  // The marks are files this site serves; each must have drawn, not fallen back to its lettered tile.
+  for (const [src, mark] of [["/fund/tokens/usdt.png", usdt.getByTestId("lot-mark")], ["/fund/chains/base.svg", usdt.locator("img:not([data-testid])")]] as const) {
+    await expect.poll(() => mark.evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0 ? element.getAttribute("src") : `nothing drawn (${element.tagName.toLowerCase()} "${element.textContent}")`), { message: `${src} draws` }).toBe(src);
+  }
+  await expect(dialog.getByRole("option", { name: "USDC on Base" })).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("button", { name: "Pay with, USDT on Base" })).toBeFocused();
+
+  await dialog.getByRole("button", { name: "Pay with, USDT on Base" }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog.getByRole("listbox", { name: "Pay with" })).toHaveCount(0);
+  // Visible alone would pass while the sheet plays its exit, so read whether it is open and not closing.
+  await expect.poll(() => dialog.evaluate((sheet: HTMLDialogElement) => sheet.open && !sheet.hasAttribute("data-closing")), { message: "Escape closes the list, not the sheet" }).toBe(true);
+
+  await dialog.getByLabel("Amount to arrive").fill("25");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ sourceChain: "base", sourceToken: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", targetAtoms: "25000000" });
+  await expect(dialog.getByRole("button", { name: "Approve and send" })).toBeVisible();
 });
 
 test("the header's wallet menu offers Fund wallet on mainnet, opening the same sheet, and closing it reads the balances again", async ({ page }) => {
@@ -395,7 +439,8 @@ test("Fund wallet can top up SOL for fees, and a missing or zero amount is refus
   await expect(dialog.getByText("Type how much USDC should arrive.")).toBeVisible();
   expect(quotes).toBe(0);
 
-  await dialog.getByRole("button", { name: "SOL for fees" }).click();
+  await dialog.getByRole("button", { name: "Arrives as, USDC on Solana" }).click();
+  await dialog.getByRole("option", { name: "SOL on Solana" }).click();
   await dialog.getByLabel("Amount to arrive").fill("0");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   await expect(dialog.getByText("The amount to arrive must be more than zero.")).toBeVisible();

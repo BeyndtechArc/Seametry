@@ -16,6 +16,7 @@
     "./toast": "./src/toast.tsx",
     "./timeline": "./src/timeline.tsx",
     "./id": "./src/id.tsx",
+    "./asset-select": "./src/asset-select.tsx",
     "./list": "./src/list.tsx",
     "./tabs": "./src/tabs.tsx",
     "./callout": "./src/callout.tsx",

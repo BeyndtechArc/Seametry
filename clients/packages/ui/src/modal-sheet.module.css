@@ -87,6 +87,12 @@
   font-size: var(--sm-font-size-micro);
 }
 
+.titleLine {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-2);
+}
+
 .header h2 {
   color: var(--sm-text-primary);
   font-family: var(--sm-font-family-display);

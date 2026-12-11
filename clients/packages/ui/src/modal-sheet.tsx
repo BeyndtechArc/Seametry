@@ -79,6 +79,8 @@ export type ModalSheetProps = {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Beside the title: at most one Info note holding what the task assumes. */
+  aside?: ReactNode;
   register?: string;
   closeLabel?: string;
   children: ReactNode;
@@ -92,6 +94,7 @@ export function ModalSheet({
   open,
   onClose,
   title,
+  aside,
   register = "Focused review",
   closeLabel = "Close sheet",
   children,
@@ -106,7 +109,10 @@ export function ModalSheet({
       <header className={styles.header}>
         <div>
           <span>{register}</span>
-          <h2 id={titleId}>{title}</h2>
+          <div className={styles.titleLine}>
+            <h2 id={titleId}>{title}</h2>
+            {aside}
+          </div>
         </div>
         <button className={styles.iconClose} type="button" onClick={close} aria-label={closeLabel}>
           <Icon name="close" />
@@ -128,7 +134,7 @@ export function ProcessDialog({
   children,
   footer,
   onClosed,
-}: Omit<ModalSheetProps, "register" | "closeLabel"> & { register: string; closeLabel: string }) {
+}: Omit<ModalSheetProps, "register" | "closeLabel" | "aside"> & { register: string; closeLabel: string }) {
   const { dialogProps, close } = useNativeDialog(open, onClose, onClosed);
   const titleId = useId();
 

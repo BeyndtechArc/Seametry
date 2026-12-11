@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ContinueAction, QuietAction } from "@seametry/ui";
+import { ContinueAction, InfoNote, Key, QuietAction, StepRegister } from "@seametry/ui";
+import { AssetSelect, TransferAmount, TransferCard, TransferCards, type AssetOption } from "@seametry/ui/asset-select";
+import { Callout } from "@seametry/ui/callout";
 import { Id } from "@seametry/ui/id";
-import { Field } from "@seametry/ui";
+import { List, ListCell, ListRow } from "@seametry/ui/list";
 import { ModalSheet } from "@seametry/ui/modal-sheet";
 import { formatAmount } from "@/lib/amount";
-import { FUND_SOURCES } from "@/lib/chains/registry";
+import { CHAINS, FUND_SOURCES } from "@/lib/chains/registry";
 import { arrivalTarget, type ArrivalAsset } from "@/lib/fund/arrival";
 import { formatPercentHundredths, type FundingCost } from "@/lib/fund/cost";
 import { vendorCheckDue } from "@/lib/fund/state";
@@ -67,6 +69,20 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 
 const sources = FUND_SOURCES.flatMap((chain) => chain.tokens.map((token) => ({ chain, token, key: `${chain.key}:${token.address}` })));
 
+// The marks are files under public/fund, named by symbol and chain key, so a
+// token or chain added to the registry without its file shows its lettered
+// tile rather than a broken image.
+const tokenLogo = (symbol: string) => `/fund/tokens/${symbol.toLowerCase()}.png`;
+const chainLogo = (key: string) => `/fund/chains/${key}.svg`;
+
+const sourceOptions: AssetOption[] = sources.map(({ chain, token, key }) => ({
+  key, symbol: token.symbol, chain: chain.name, logo: tokenLogo(token.symbol), chainLogo: chainLogo(chain.key),
+}));
+
+const arrivalOptions: AssetOption[] = (["USDC", "SOL"] as const).map((symbol) => ({
+  key: symbol, symbol, chain: CHAINS.solana.name, logo: tokenLogo(symbol), chainLogo: chainLogo(CHAINS.solana.key),
+}));
+
 /**
  * One line for every cost of the funding: Delora's fee, the bridge's costs and
  * Seametry's funding fee, as the value sent minus the value expected to arrive.
@@ -101,6 +117,8 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
   const quotedTarget = useRef<string | undefined>(undefined);
   const [wallets, setWallets] = useState<EvmWallet[]>();
   const [evm, setEvm] = useState<{ wallet: EvmWallet; address: string }>();
+  // Several EVM wallets in one browser: the Key opens the list of them.
+  const [picking, setPicking] = useState(false);
   const [source, setSource] = useState(sources[0]?.key);
   const [stage, setStage] = useState<Stage>({ at: "choose" });
   const watching = useRef<{ stop: boolean }>({ stop: false });
@@ -243,6 +261,14 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
     );
   }
 
+  const editable = stage.at === "choose" || stage.at === "quoting" || stage.at === "quoted";
+  const quoting = stage.at === "quoting";
+  const shown = "quote" in stage ? stage.quote : stage.at === "stopped" ? stage.sent?.quote : undefined;
+  const reset = () => setStage({ at: "choose" });
+  // Past the quote the receive side reads what the quote promised at least,
+  // the figure the terms named, rather than what was typed.
+  const receiveAtoms = entry.from === "shortfall" ? entry.shortfall.atoms : shown?.minOut;
+
   const tracker = (quote: FundQuote, hash: string) => (
     <ul className={styles.fundLinks}>
       <li><a href={quote.source.explorerTx + hash} target="_blank" rel="noreferrer">Read the transfer on {quote.source.name}</a></li>
@@ -250,112 +276,133 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
     </ul>
   );
 
+  const progress = (quote: FundQuote, hash: string, state: string, arrived?: string, stopped?: string) => {
+    const refused = stopped ?? (state === "refund_pending" || state === "refunded" || state === "failed" ? stateWords(state) : undefined);
+    return (
+      <>
+        <StepRegister label="Funding progress" steps={[
+          { title: `Sent on ${quote.source.name}`, glyph: "wallet", state: "done" },
+          refused
+            ? { title: `Bridging by ${quote.adapter}`, glyph: "refresh", state: "stopped", problem: { plain: refused } }
+            : { title: `Bridging by ${quote.adapter}`, glyph: "refresh", state: arrived ? "done" : "now", note: stateWords(state) },
+          {
+            title: arrived ? `${formatAmount(arrived, quote.dest.decimals)} ${quote.dest.symbol} arrived in your Solana wallet` : "Arrives in your Solana wallet",
+            glyph: "check",
+            state: arrived ? "done" : "waiting",
+          },
+        ]} />
+        {tracker(quote, hash)}
+      </>
+    );
+  };
+
+  const action = (() => {
+    if (!evm) {
+      if (wallets === undefined) return <Key type="button" busy busyLabel="Looking for a wallet">Connect EVM wallet</Key>;
+      if (wallets.length === 0) return null;
+      if (wallets.length === 1) return <Key type="button" onClick={() => void connect(wallets[0]!)}>{`Connect ${wallets[0]!.name}`}</Key>;
+      return picking ? null : <Key type="button" onClick={() => setPicking(true)}>Connect EVM wallet</Key>;
+    }
+    switch (stage.at) {
+      case "choose": return <Key type="button" onClick={() => void quote()}>Get a quote</Key>;
+      case "quoting": return <Key type="button" busy busyLabel="Getting a quote">Get a quote</Key>;
+      case "quoted": return <Key type="button" onClick={() => void sign(stage.quote)}>Approve and send</Key>;
+      case "signing": return <Key type="button" busy busyLabel="Waiting for wallet">Approve and send</Key>;
+      case "arrived": return standalone
+        ? <ContinueAction type="button" onClick={onClose}>Close Fund wallet</ContinueAction>
+        : <ContinueAction type="button" onClick={onArrived}>Continue to buy</ContinueAction>;
+      case "stopped": return stage.sent ? null : <ContinueAction type="button" onClick={reset}>Start again</ContinueAction>;
+      default: return null;
+    }
+  })();
+
   return (
     <section className={styles.fundStep} aria-label="Fund from another chain">
-      {entry.from === "shortfall" ? (
-        <p>
-          Send {arrives === "SOL" ? "SOL for network fees" : "USDC"} into this wallet from a wallet on another chain. Delora routes it; your other wallet signs and sends it, and Seametry never holds it. At least {formatAmount(entry.shortfall.atoms, destScale)} {arrives} is needed.
-        </p>
-      ) : (
-        <>
-          <p>Send USDC, or SOL for network fees, into this wallet from a wallet on another chain. Delora routes it; your other wallet signs and sends it, and Seametry never holds it.</p>
-          <div className={styles.fundTo}>
-            <span>Arrives in</span>
-            <Id value={wallet} label="wallet address" />
-          </div>
-          {stage.at === "choose" || stage.at === "quoting" || stage.at === "quoted" ? (
-            <div className={styles.fundAmount}>
-              <div className={styles.fundChoices} role="group" aria-label="What arrives">
-                {(["USDC", "SOL"] as const).map((choice) => (
-                  <QuietAction key={choice} type="button" aria-pressed={choice === asset} disabled={stage.at === "quoting"}
-                    onClick={() => { setAsset(choice); setAmountProblem(undefined); setStage({ at: "choose" }); }}>
-                    {choice === "SOL" ? "SOL for fees" : "USDC"}
-                  </QuietAction>
-                ))}
-              </div>
-              <Field
-                id="fund-amount-to-arrive"
+      {standalone ? null : (
+        <div className={styles.fundHead}>
+          <b>From another chain</b>
+          <FundNote />
+        </div>
+      )}
+      <TransferCards
+        send={
+          <TransferCard
+            side="You send"
+            wallet={evm ? <Id value={evm.address} label="source wallet address" /> : <span>EVM wallet not connected</span>}
+            select={<AssetSelect label="Pay with" options={sourceOptions} value={source ?? ""} disabled={!editable || quoting} onChange={(key) => { setSource(key); reset(); }} />}
+            amount={shown ? formatAmount(shown.amount, shown.source.token.decimals) : <small>Set by the quote</small>}
+          />
+        }
+        receive={
+          <TransferCard
+            side="You receive"
+            wallet={<Id value={wallet} label="wallet address" />}
+            select={standalone
+              ? <AssetSelect label="Arrives as" options={arrivalOptions} value={asset} disabled={!editable || quoting} onChange={(key) => { setAsset(key as ArrivalAsset); setAmountProblem(undefined); reset(); }} />
+              : <AssetSelect label="Arrives as" options={arrivalOptions.filter((option) => option.key === arrives)} value={arrives} onChange={() => undefined} />}
+            amount={standalone && editable ? (
+              <TransferAmount
                 label="Amount to arrive"
-                endAdornment={asset}
-                inputMode="decimal"
-                autoComplete="off"
                 placeholder={asset === "SOL" ? "0.005" : "25"}
                 value={typed}
-                disabled={stage.at === "quoting"}
+                disabled={quoting}
                 invalid={Boolean(amountProblem)}
-                message={amountProblem ?? (asset === "SOL" ? "SOL pays network fees and account rent for this wallet's purchases." : "The quote is sized so at least this much USDC arrives.")}
-                onChange={(event) => { setTyped(event.target.value); setAmountProblem(undefined); setStage({ at: "choose" }); }}
+                describedBy="fund-amount-message"
+                onChange={(value) => { setTyped(value); setAmountProblem(undefined); reset(); }}
               />
-            </div>
-          ) : null}
-        </>
-      )}
-      {!evm ? (
-        wallets === undefined ? <p>Looking for a wallet in this browser.</p>
-          : wallets.length === 0 ? <p>No EVM wallet was found in this browser. Send {arrives} to the address above from an exchange or another wallet instead.</p>
-            : (
-              <div className={styles.fundChoices}>
-                {wallets.map((choice) => <QuietAction key={choice.name} type="button" onClick={() => void connect(choice)}>{`Connect ${choice.name}`}</QuietAction>)}
-              </div>
-            )
-      ) : (
-        <>
-          <div className={styles.fundTo}>
-            <span>Paying from</span>
-            <Id value={evm.address} label="source wallet address" />
-          </div>
-          {stage.at === "choose" || stage.at === "quoting" || stage.at === "quoted" ? (
-            <div className={styles.fundChoices} role="group" aria-label="Pay with">
-              {sources.map((entry) => (
-                <QuietAction key={entry.key} type="button" aria-pressed={entry.key === source} disabled={stage.at === "quoting"}
-                  onClick={() => { setSource(entry.key); setStage({ at: "choose" }); }}>
-                  {`${entry.token.symbol} on ${entry.chain.name}`}
-                </QuietAction>
-              ))}
-            </div>
-          ) : null}
-          {stage.at === "choose" ? <ContinueAction type="button" onClick={() => void quote()}>Get a quote</ContinueAction> : null}
-          {stage.at === "quoting" ? <p>Asking Delora for a route and checking it.</p> : null}
-          {stage.at === "quoted" ? (
-            <div className={styles.fundQuote}>
-              <dl>
-                <dt>You send</dt><dd>{formatAmount(stage.quote.amount, stage.quote.source.token.decimals)} {stage.quote.source.token.symbol} on {stage.quote.source.name}</dd>
-                <dt>Arrives, at least</dt><dd>{formatAmount(stage.quote.minOut, stage.quote.dest.decimals)} {stage.quote.dest.symbol}</dd>
-                <dt>Expected</dt><dd>{formatAmount(stage.quote.expectedOut, stage.quote.dest.decimals)} {stage.quote.dest.symbol}</dd>
-                <dt>Fees</dt><dd>{feesLine(stage.quote.cost)}</dd>
-                <dt>Route</dt><dd>{stage.quote.adapter}{stage.quote.estimatedTimeSec ? `, about ${Math.max(1, Math.round(stage.quote.estimatedTimeSec / 60))} min` : ""}</dd>
-                <dt>Contract</dt><dd><Id value={stage.quote.spender} label="Delora contract address" /></dd>
-              </dl>
-              <p>Delora&apos;s own fee and the bridge&apos;s costs are inside the difference between what you send and what arrives. An approval for exactly the amount sent comes first if the contract has none.</p>
-              <ContinueAction type="button" onClick={() => void sign(stage.quote)}>Approve and send</ContinueAction>
-            </div>
-          ) : null}
-          {stage.at === "signing" ? <p role="status">{stage.doing}</p> : null}
-          {stage.at === "sent" ? (
-            <div role="status">
-              <p>{stateWords(stage.state)}</p>
-              {stage.balance ? <p>This wallet now holds {stage.balance} {stage.quote.dest.symbol}.</p> : null}
-              {tracker(stage.quote, stage.hash)}
-            </div>
-          ) : null}
-          {stage.at === "arrived" ? (
-            <div role="status">
-              <p>{formatAmount(stage.arrived, stage.quote.dest.decimals)} {stage.quote.dest.symbol} arrived in your Solana wallet.</p>
-              {tracker(stage.quote, stage.hash)}
-              {standalone
-                ? <ContinueAction type="button" onClick={onClose}>Close Fund wallet</ContinueAction>
-                : <ContinueAction type="button" onClick={onArrived}>Continue to buy</ContinueAction>}
-            </div>
-          ) : null}
-        </>
-      )}
-      {stage.at === "stopped" ? (
-        <div role="alert">
-          <p>{stage.reason}</p>
-          {stage.sent ? tracker(stage.sent.quote, stage.sent.hash) : <QuietAction type="button" onClick={() => setStage({ at: "choose" })}>Start again</QuietAction>}
+            ) : receiveAtoms ? formatAmount(receiveAtoms, destScale) : null}
+            messageId="fund-amount-message"
+            invalid={Boolean(amountProblem)}
+            message={amountProblem ?? (arrives === "SOL" ? "SOL pays network fees and account rent for this wallet's purchases." : "The quote is sized so at least this much USDC arrives.")}
+          />
+        }
+      />
+      {!evm && wallets?.length === 0 ? <p>No EVM wallet was found in this browser. Send {arrives} to this wallet&apos;s address from an exchange or another wallet instead.</p> : null}
+      {!evm && picking && wallets ? (
+        <List label="EVM wallets in this browser">
+          {wallets.map((choice) => (
+            <ListRow key={choice.name} label={`Connect ${choice.name}`} onSelect={() => void connect(choice)}>
+              <ListCell><b>{choice.name}</b></ListCell>
+            </ListRow>
+          ))}
+        </List>
+      ) : null}
+      {stage.at === "quoted" || stage.at === "signing" ? (
+        <dl className={styles.fundTerms}>
+          <dt>Arrives, at least</dt><dd>{formatAmount(stage.quote.minOut, stage.quote.dest.decimals)} {stage.quote.dest.symbol}</dd>
+          <dt>Expected</dt><dd>{formatAmount(stage.quote.expectedOut, stage.quote.dest.decimals)} {stage.quote.dest.symbol}</dd>
+          <dt>Fees</dt><dd>{feesLine(stage.quote.cost)}</dd>
+          <dt>Route</dt><dd>{stage.quote.adapter}{stage.quote.estimatedTimeSec ? `, about ${Math.max(1, Math.round(stage.quote.estimatedTimeSec / 60))} min` : ""}</dd>
+          <dt>Contract</dt><dd><Id value={stage.quote.spender} label="Delora contract address" /></dd>
+        </dl>
+      ) : null}
+      {stage.at === "signing" ? <p role="status" className={styles.fundDoing}>{stage.doing}</p> : null}
+      {stage.at === "sent" ? (
+        <div role="status" className={styles.fundProgress}>
+          {progress(stage.quote, stage.hash, stage.state)}
+          {stage.balance ? <p>This wallet now holds {stage.balance} {stage.quote.dest.symbol}.</p> : null}
         </div>
       ) : null}
+      {stage.at === "arrived" ? <div role="status" className={styles.fundProgress}>{progress(stage.quote, stage.hash, "arrived", stage.arrived)}</div> : null}
+      {stage.at === "stopped" ? (
+        stage.sent
+          ? <div className={styles.fundProgress}>{progress(stage.sent.quote, stage.sent.hash, "arriving", undefined, stage.reason)}</div>
+          : <Callout tone="blocked" announce>{stage.reason}</Callout>
+      ) : null}
+      <div className={styles.fundAction}>
+        <span className={styles.fundPowered}>Powered by Delora</span>
+        {action}
+      </div>
     </section>
+  );
+}
+
+/** What the Fund step assumes, beside its title: who routes, who signs, and what the fees line holds. */
+function FundNote() {
+  return (
+    <InfoNote label="How funding works">
+      <p>Delora routes the transfer; your EVM wallet signs and sends it, and Seametry never holds it. Fees are Delora&apos;s fee, the bridge&apos;s costs and Seametry&apos;s funding fee, read as the difference between what you send and what arrives. An approval for exactly the amount sent comes first if Delora&apos;s contract has none.</p>
+    </InfoNote>
   );
 }
 
@@ -371,7 +418,7 @@ export function FundWalletSheet({ wallet, open, onClose }: { wallet: string; ope
     window.dispatchEvent(new Event(BALANCES_CHANGED));
   };
   return (
-    <ModalSheet open={open} onClose={close} register="Funding" title="Fund wallet" closeLabel="Close">
+    <ModalSheet open={open} onClose={close} register="Funding" title="Fund wallet" aside={<FundNote />} closeLabel="Close">
       {open ? <FundStep wallet={wallet} entry={{ from: "standalone" }} onArrived={close} onClose={close} /> : null}
     </ModalSheet>
   );

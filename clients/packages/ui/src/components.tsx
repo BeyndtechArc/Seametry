@@ -520,6 +520,18 @@ export function QuietAction({ children, icon, ...buttonProps }: ButtonHTMLAttrib
   );
 }
 
+/**
+ * Whether a keystroke leaves a numeric field holding something that can still
+ * become a number. A refused keystroke never reaches the caller, so an amount
+ * field cannot hold "1e3" or "1,5" to be read some other way later.
+ */
+export function typedFits(value: string, inputMode: InputHTMLAttributes<HTMLInputElement>["inputMode"]): boolean {
+  if (value === "") return true;
+  if (inputMode === "decimal") return /^\d+(?:\.\d*)?$/.test(value);
+  if (inputMode === "numeric") return /^\d+$/.test(value);
+  return true;
+}
+
 export function Field({
   id,
   label,
@@ -553,14 +565,7 @@ export function Field({
           aria-invalid={invalid || undefined}
           aria-describedby={message ? `${id}-message` : undefined}
           onChange={onChange ? (event) => {
-            const value = event.currentTarget.value;
-            const accepted =
-              inputMode === "decimal"
-                ? value === "" || /^\d+(?:\.\d*)?$/.test(value)
-                : inputMode === "numeric"
-                  ? value === "" || /^\d+$/.test(value)
-                  : true;
-            if (accepted) onChange(event);
+            if (typedFits(event.currentTarget.value, inputMode)) onChange(event);
           } : undefined}
         />
         {endAdornment ? <span className={styles.fieldAdornment} aria-hidden="true">{endAdornment}</span> : null}

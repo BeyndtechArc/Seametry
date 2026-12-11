@@ -1,0 +1,240 @@
+/* components.md, Asset select and Transfer card. */
+
+.mark {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: var(--sm-space-8);
+  height: var(--sm-space-8);
+}
+
+/* Token marks are drawn as discs by their issuers; the USDT file has square
+   white corners that only the disc hides. */
+.mark > :first-child {
+  width: var(--sm-space-8);
+  height: var(--sm-space-8);
+  border-radius: var(--sm-radius-control);
+  font-size: var(--sm-font-size-micro);
+}
+
+.badge {
+  position: absolute;
+  right: calc(var(--sm-space-2) * -1);
+  bottom: calc(var(--sm-space-1) * -1);
+  width: var(--sm-space-5);
+  height: var(--sm-space-5);
+  border: var(--sm-space-1) solid var(--sm-surface-raised);
+  border-radius: var(--sm-radius-control);
+  box-sizing: content-box;
+}
+
+.words {
+  display: grid;
+  min-width: 0;
+  text-align: start;
+  line-height: 1.25;
+}
+
+.words b {
+  color: var(--sm-text-primary);
+  font-size: var(--sm-font-size-body);
+  font-weight: var(--sm-font-weight-semibold);
+}
+
+.words small {
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-micro);
+}
+
+.single,
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sm-space-4);
+  min-height: var(--sm-size-target);
+}
+
+.select {
+  position: relative;
+  flex: none;
+}
+
+.trigger {
+  padding: var(--sm-space-2) var(--sm-space-3) var(--sm-space-2) var(--sm-space-2);
+  border: 0;
+  border-top: 0.5px solid var(--sm-line-rule);
+  border-bottom: 0.5px solid var(--sm-line-rule);
+  border-radius: var(--sm-radius-data);
+  color: var(--sm-text-primary);
+  background: var(--sm-surface-sheet);
+  font: inherit;
+  cursor: pointer;
+}
+
+.trigger:hover:not(:disabled),
+.trigger[aria-expanded="true"] {
+  border-color: var(--sm-line-strong);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: var(--sm-space-1);
+}
+
+.trigger:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.caret {
+  width: var(--sm-space-5);
+  height: var(--sm-space-5);
+  color: var(--sm-text-secondary);
+}
+
+.trigger[aria-expanded="true"] .caret {
+  transform: rotate(180deg);
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + var(--sm-space-2));
+  left: 0;
+  z-index: 3;
+  display: grid;
+  min-width: calc(var(--sm-space-13) * 2);
+  max-height: calc(var(--sm-space-13) * 2.5);
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--sm-space-2) 0;
+  border: 0.5px solid var(--sm-line-strong);
+  border-top-color: var(--sm-line-highlight);
+  border-radius: var(--sm-radius-surface);
+  background: var(--sm-surface-raised);
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-space-4);
+  min-height: var(--sm-size-target);
+  padding: var(--sm-space-2) var(--sm-space-4);
+  cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--sm-surface-sheet);
+}
+
+/* Drawn inside the row: the list scrolls, and an outline outside a row
+   would be cut by its edge. */
+.option:focus-visible {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: -2px;
+}
+
+.tick {
+  width: var(--sm-space-5);
+  height: var(--sm-space-5);
+  margin-left: auto;
+  color: var(--sm-text-primary);
+}
+
+.pair {
+  display: grid;
+}
+
+.direction {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: var(--sm-space-8);
+  height: var(--sm-space-8);
+  margin: calc(var(--sm-space-4) * -1) 0;
+  border: 0.5px solid var(--sm-line-strong);
+  border-radius: var(--sm-radius-surface);
+  color: var(--sm-text-secondary);
+  background: var(--sm-surface-sheet);
+}
+
+.direction svg {
+  width: var(--sm-space-5);
+  height: var(--sm-space-5);
+}
+
+.card {
+  display: grid;
+  gap: var(--sm-space-4);
+  padding: var(--sm-space-5);
+  border: 0.5px solid var(--sm-line-rule);
+  border-top-color: var(--sm-line-highlight);
+  border-radius: var(--sm-radius-surface);
+  background: var(--sm-surface-raised);
+}
+
+.card[data-invalid] {
+  border-color: var(--sm-accent-provenance);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-3);
+  min-height: var(--sm-space-7);
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-small);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-4);
+}
+
+.amount {
+  min-width: 0;
+  flex: 1;
+  text-align: end;
+  color: var(--sm-text-primary);
+  font-size: var(--sm-font-size-title);
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow-wrap: anywhere;
+}
+
+.amount small {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-small);
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: end;
+}
+
+.input::placeholder {
+  color: var(--sm-text-tertiary);
+}
+
+.card:focus-within:has(.input:focus-visible) {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: var(--sm-space-1);
+}
+
+.message {
+  margin: 0;
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-micro);
+}
