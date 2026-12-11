@@ -135,11 +135,25 @@
   outline-offset: -2px;
 }
 
+/* The holder's balance sits before the tick, which keeps its column on
+   every row so the balances line up. */
+.held {
+  margin-left: auto;
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-small);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 .tick {
+  flex: none;
   width: var(--sm-space-5);
   height: var(--sm-space-5);
   margin-left: auto;
   color: var(--sm-text-primary);
+}
+
+.held + .tick {
+  margin-left: 0;
 }
 
 .pair {
@@ -231,6 +245,52 @@
 .card:focus-within:has(.input:focus-visible) {
   outline: 2px solid var(--sm-accent-provenance);
   outline-offset: var(--sm-space-1);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-3);
+}
+
+.balance {
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-micro);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.quick {
+  display: inline-flex;
+  gap: var(--sm-space-2);
+}
+
+.quick button {
+  min-height: var(--sm-space-7);
+  padding: 0 var(--sm-space-3);
+  border: 0.5px solid var(--sm-line-rule);
+  border-radius: var(--sm-radius-surface);
+  color: var(--sm-text-secondary);
+  background: var(--sm-surface-sheet);
+  font: inherit;
+  font-size: var(--sm-font-size-micro);
+  cursor: pointer;
+}
+
+.quick button:hover:not(:disabled) {
+  border-color: var(--sm-line-strong);
+  color: var(--sm-text-primary);
+}
+
+.quick button:focus-visible {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: var(--sm-space-1);
+}
+
+.quick button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .message {

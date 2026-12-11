@@ -94,12 +94,44 @@ test("the quote route refuses what it does not offer, naming what it expected", 
     [{ targetAtoms: "0" }, 400, "targetAtoms"],
     [{ sourceChain: "robinhood", sourceToken: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168" }, 400, "not a funding source"],
     [{ targetAtoms: "600000000" }, 422, "cap"],
+    [{ sourceAtoms: "25000000" }, 400, "exactly one of targetAtoms"],
+    [{ targetAtoms: undefined }, 400, "exactly one of targetAtoms"],
+    [{ targetAtoms: undefined, sourceAtoms: "0" }, 400, "sourceAtoms"],
+    [{ targetAtoms: undefined, sourceAtoms: "600000000" }, 422, "cap"],
   ];
   await holds(request, wallet, "0");
   for (const [change, status, words] of cases) {
     const response = await request.post("/api/fund/quote", { data: quoteBody(wallet, change) });
     expect(response.status(), JSON.stringify(change)).toBe(status);
     expect((await response.json()).error, JSON.stringify(change)).toContain(words);
+  }
+});
+
+test("an amount to send is quoted as it stands, without sizing toward an arrival", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "0");
+  const response = await request.post("/api/fund/quote", { data: quoteBody(wallet, { targetAtoms: undefined, sourceAtoms: "2800000" }) });
+  expect(response.status()).toBe(200);
+  const quote = await response.json();
+  expect(quote.amount).toBe("2800000");
+  expect(BigInt(quote.minOut)).toBeGreaterThan(0n);
+  expect(BigInt(quote.minOut)).toBeLessThan(2_800_000n);
+});
+
+test("source balances are read for every offered chain, and a chain that could not be read is listed with its reason", async ({ request }) => {
+  await request.post(`${FIXTURE}/fixture/evm-balance`, { data: { chain: "base", address: SENDER, native: "0", tokens: { [BASE_USDC]: "2800000" } } });
+  await request.post(`${FIXTURE}/fixture/evm-down`, { data: { chain: "polygon" } });
+  try {
+    const response = await request.get(`/api/fund/sources?address=${SENDER}`);
+    expect(response.status()).toBe(200);
+    const body = await response.json() as { observedAt: string; chains: { chain: string; source: string; native?: string; tokens?: Record<string, string>; unavailable?: string }[] };
+    expect(body.chains.map((entry) => entry.chain)).toEqual(["base", "ethereum", "arbitrum", "optimism", "polygon"]);
+    expect(body.chains[0]).toMatchObject({ chain: "base", source: "127.0.0.1:3846", native: "0", tokens: { [BASE_USDC]: "2800000", "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2": "0" } });
+    expect(body.chains[4]!.unavailable).toContain("503");
+    expect(Date.parse(body.observedAt)).not.toBeNaN();
+    expect((await request.get("/api/fund/sources?address=0x1234")).status()).toBe(400);
+  } finally {
+    await request.post(`${FIXTURE}/fixture/evm-down`, { data: { chain: "polygon", down: false } });
   }
 });
 
@@ -161,8 +193,8 @@ test("the built browser code names neither Delora's key variable nor its API ori
  * after a switch, no allowance until an approval, receipts at once. Every
  * request is kept on window.__evmRequests for the test to read.
  */
-async function registerEvmWallet(page: Page, { declineSend = false } = {}) {
-  await page.addInitScript(({ sender, declines }) => {
+async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms = "1000000000", nativeWei = "1000000000000000", refuseRun }: { declineSend?: boolean; tokenAtoms?: string; nativeWei?: string; refuseRun?: string } = {}) {
+  await page.addInitScript(({ sender, declines, token, native, refusal }) => {
     const requests: { method: string; params?: unknown[] }[] = [];
     (window as unknown as { __evmRequests: typeof requests }).__evmRequests = requests;
     let chain = "0x1";
@@ -174,7 +206,11 @@ async function registerEvmWallet(page: Page, { declineSend = false } = {}) {
           case "eth_requestAccounts": return [sender];
           case "eth_chainId": return chain;
           case "wallet_switchEthereumChain": chain = (params![0] as { chainId: string }).chainId; return null;
-          case "eth_call": return "0x" + allowed.toString(16).padStart(64, "0");
+          // balanceOf answers the token balance; the only other call is allowance.
+          case "eth_call": return "0x" + ((params![0] as { data: string }).data.startsWith("0x70a08231") ? BigInt(token) : allowed).toString(16).padStart(64, "0");
+          case "eth_getBalance": return "0x" + BigInt(native).toString(16);
+          // As Phantom answers a call its node refuses: a bare message on top, the node's reason underneath.
+          case "eth_estimateGas": if (refusal) throw Object.assign(new Error("Unexpected error"), { code: -32603, data: { message: refusal } }); return "0x5208";
           case "eth_getTransactionReceipt": return { status: "0x1" };
           case "eth_sendTransaction": {
             const tx = params![0] as { data: string };
@@ -188,7 +224,7 @@ async function registerEvmWallet(page: Page, { declineSend = false } = {}) {
     };
     const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info: { uuid: "fixture-evm", name: "Fixture EVM", icon: "", rdns: "test.fixture" }, provider }) }));
     window.addEventListener("eip6963:requestProvider", announce);
-  }, { sender: SENDER, declines: declineSend });
+  }, { sender: SENDER, declines: declineSend, token: tokenAtoms, native: nativeWei, refusal: refuseRun });
 }
 
 const fixtureQuote = {
@@ -355,7 +391,7 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
 
   await expect(dialog.getByLabel("How funding works")).toBeVisible();
   await expect(dialog.getByText("Powered by Delora")).toBeVisible();
-  await expect(dialog.getByRole("region", { name: "You send" })).toContainText("Set by the quote");
+  await expect(dialog.getByLabel("Amount to send")).toHaveAttribute("placeholder", "Set by the quote");
   await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("4vJ9JU");
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
   await expect(dialog.getByRole("region", { name: "You send" })).toContainText("0xd8dA");
@@ -384,6 +420,80 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   expect(asked).toMatchObject({ sourceChain: "base", sourceToken: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", targetAtoms: "25000000" });
   await expect(dialog.getByRole("button", { name: "Approve and send" })).toBeVisible();
+});
+
+/** Opens Fund wallet from the order sheet with the scripted EVM wallet connected. */
+async function openFundWallet(page: Page) {
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  await page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true }).getByRole("button", { name: "Fund wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  return dialog;
+}
+
+test("with 2.8 USDC and no ETH on Base: Max sends the whole balance, and the stop says the network fee is what is missing, in red, and Start again clears both amounts", async ({ page, request }) => {
+  const RECEIVER = "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d";
+  await request.post(`${FIXTURE}/fixture/evm-balance`, { data: { chain: "base", address: SENDER, native: "0", tokens: { [BASE_USDC]: "2800000" } } });
+  await holds(request, RECEIVER, "1500000");
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page, { tokenAtoms: "2800000", nativeWei: "0" });
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: { ...fixtureQuote, amount: "2800000", expectedOut: "2730000", minOut: "2720000" } }); });
+  const dialog = await openFundWallet(page);
+
+  const sendCard = dialog.getByRole("region", { name: "You send" });
+  await expect(sendCard).toContainText("Balance 2.8 USDC");
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("Balance 1.5 USDC");
+  await sendCard.getByRole("button", { name: "Max" }).click();
+  await expect(dialog.getByLabel("Amount to send")).toHaveValue("2.8");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ sourceChain: "base", sourceToken: BASE_USDC, sourceAtoms: "2800000" });
+  expect(asked).not.toHaveProperty("targetAtoms");
+  await expect(dialog.getByLabel("Amount to arrive")).toHaveValue("2.72");
+
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  const stop = dialog.getByRole("alert");
+  await expect(stop).toContainText("Your wallet holds no ETH on Base to pay the network fee. Add a little ETH on Base, then try again. No funds left your wallet.");
+  const requests = await page.evaluate(() => (window as unknown as { __evmRequests: { method: string }[] }).__evmRequests);
+  expect(requests.filter((entry) => entry.method === "eth_sendTransaction")).toHaveLength(0);
+  const red = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--sm-status-error").trim());
+  const mark = await stop.locator("span").first().evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(red).not.toBe("");
+  expect(mark).toBe(await page.evaluate((colour) => { const probe = document.createElement("span"); probe.style.color = colour; document.body.append(probe); const read = getComputedStyle(probe).color; probe.remove(); return read; }, red));
+
+  await dialog.getByRole("button", { name: "Start again" }).click();
+  await expect(dialog.getByLabel("Amount to send")).toHaveValue("");
+  await expect(dialog.getByLabel("Amount to arrive")).toHaveValue("");
+});
+
+test("a transfer larger than what the EVM wallet holds is stopped before any approval, naming both amounts", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page, { tokenAtoms: "3000000" });
+  await page.route("**/api/fund/quote", (route) => route.fulfill({ json: fixtureQuote }));
+  const dialog = await openFundWallet(page);
+  await dialog.getByLabel("Amount to arrive").fill("4");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Your wallet holds 3.000000 USDC on Base, and this transfer sends 4.040000 USDC. Lower the amount or choose another source.");
+  const requests = await page.evaluate(() => (window as unknown as { __evmRequests: { method: string }[] }).__evmRequests);
+  expect(requests.filter((entry) => entry.method === "eth_sendTransaction")).toHaveLength(0);
+});
+
+test("a transfer the chain would refuse is not offered to the wallet, and the node's reason replaces the wallet's bare Unexpected error", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page, { refuseRun: "execution reverted: ERC20: transfer amount exceeds balance" });
+  await page.route("**/api/fund/quote", (route) => route.fulfill({ json: fixtureQuote }));
+  const dialog = await openFundWallet(page);
+  await dialog.getByLabel("Amount to arrive").fill("4");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Base would refuse this transfer as quoted, so your wallet was not asked to sign it: execution reverted: ERC20: transfer amount exceeds balance (wallet error -32603). No funds left your wallet.");
+  await expect(dialog.getByRole("alert")).not.toContainText("Unexpected error");
+  const requests = await page.evaluate(() => (window as unknown as { __evmRequests: { method: string; params?: unknown[] }[] }).__evmRequests);
+  // The approval went out; the transfer the node refused did not.
+  expect(requests.filter((entry) => entry.method === "eth_sendTransaction").map((entry) => (entry.params![0] as { data: string }).data.slice(0, 10))).toEqual(["0x095ea7b3"]);
 });
 
 test("the header's wallet menu offers Fund wallet on mainnet, opening the same sheet, and closing it reads the balances again", async ({ page }) => {

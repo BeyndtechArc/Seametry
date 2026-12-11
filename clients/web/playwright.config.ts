@@ -50,6 +50,8 @@ export default defineConfig({
         // The Fund step reaches Delora's captured answers in the fixture; the
         // key is a placeholder no Delora server would accept.
         DELORA_API_URL: "http://127.0.0.1:3846/delora",
+        // Source balances are read from the fixture, never a chain's public RPC.
+        FUND_EVM_RPC_OVERRIDE: "http://127.0.0.1:3846/evm",
         DELORA_API_KEY: "fixture-delora-key-not-real",
         DELORA_INTEGRATOR: "seametry-fixture",
         FUNDING_MAX_ATOMS: "500000000",
