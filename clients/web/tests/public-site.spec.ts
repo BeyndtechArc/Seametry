@@ -221,7 +221,10 @@ test("sign in distinguishes an account from its wallet", async ({ page }) => {
   await page.goto("/sign-in");
 
   await expect(page.getByRole("heading", { level: 1, name: "Your account, your wallet." })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toBeVisible();
+  for (const fill of ["#4285F4", "#34A853", "#FBBC05", "#EA4335"]) await expect(google.locator(`svg path[fill="${fill}"]`)).toHaveCount(1); // design-lint-disable-line raw-color Google's published sign-in button colours, asserted as rendered
+  await expect(google).toHaveCSS("background-color", "rgb(255, 255, 255)"); // design-lint-disable-line raw-rgba Google's published sign-in button colours, asserted as rendered
   await expect(page.getByText("Each Allocation belongs to its signing address.", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign message" })).toHaveCount(0);
   await expect(page.getByRole("main").locator("input")).toHaveCount(0);

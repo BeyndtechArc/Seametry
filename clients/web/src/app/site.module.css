@@ -172,13 +172,6 @@
   font-weight: var(--sm-font-weight-medium);
 }
 
-.account code {
-  padding: var(--sm-space-3);
-  color: var(--sm-text-primary);
-  background: var(--sm-surface-raised);
-  font-size: var(--sm-font-size-micro);
-}
-
 .holdings {
   display: grid;
   margin: 0;
@@ -278,17 +271,7 @@
 }
 
 .accountMenu li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--sm-space-3);
-}
-
-.accountMenu code {
-  font-family: var(--sm-font-family-digest);
-  font-size: var(--sm-font-size-micro);
-  font-variant-ligatures: none;
-  overflow-wrap: anywhere;
+  display: flex;
 }
 
 .connectModal {
@@ -390,6 +373,65 @@
 .walletBadge svg {
   width: var(--sm-space-4);
   height: var(--sm-space-4);
+}
+
+/*
+ * Google's sign-in button (developers.google.com/identity/branding-guidelines):
+ * its colours, 12px side padding, 10px between the 18px mark and the label,
+ * and a medium-weight 14px label. They are Google's brand values, not
+ * Seametry tokens, so the guidelines are the source and the theme only
+ * chooses between Google's light and dark button. Google's 40px height is
+ * raised to 48px: every control in the dialog keeps a 44px touch target
+ * (tests/auth-modal.spec.ts), and at exactly 44px the dialog's arrival scale
+ * measured it a fraction of a pixel short.
+ */
+.googleButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid #747775; /* design-lint-disable-line raw-color Google sign-in button outline, fixed by Google's branding guidelines */
+  border-radius: var(--sm-radius-surface);
+  color: #1f1f1f; /* design-lint-disable-line raw-color Google sign-in button label, fixed by Google's branding guidelines */
+  background: #fff; /* design-lint-disable-line raw-color Google sign-in button fill, fixed by Google's branding guidelines */
+  font-family: var(--sm-font-family-ui);
+  font-size: 14px;
+  font-weight: var(--sm-font-weight-medium);
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.googleButton:hover:not(:disabled) {
+  background: #f2f2f2; /* design-lint-disable-line raw-color Google sign-in button hover, fixed by Google's branding guidelines */
+}
+
+.googleButton:focus-visible {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: 2px;
+}
+
+.googleButton:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.googleButton svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+:global(:root[data-theme="dark"]) .googleButton {
+  border-color: #8e918f; /* design-lint-disable-line raw-color Google dark sign-in button outline, fixed by Google's branding guidelines */
+  color: #e3e3e3; /* design-lint-disable-line raw-color Google dark sign-in button label, fixed by Google's branding guidelines */
+  background: #131314; /* design-lint-disable-line raw-color Google dark sign-in button fill, fixed by Google's branding guidelines */
+}
+
+:global(:root[data-theme="dark"]) .googleButton:hover:not(:disabled) {
+  background: #202124; /* design-lint-disable-line raw-color Google dark sign-in button hover, fixed by Google's branding guidelines */
 }
 
 .authDivider {

@@ -14,6 +14,7 @@ import type { AccountSession } from "@/lib/account-session";
 import { announceSessionChange } from "@/lib/account-session";
 import { signInWithSolana, type SignInWallet } from "@/lib/solana-sign-in";
 import { useWalletFailure } from "@/lib/wallet-provider";
+import { GoogleSignInButton } from "./google-sign-in-button";
 import styles from "./site.module.css";
 
 const noSubscription = () => () => {};
@@ -269,10 +270,7 @@ export function ConnectModal({ open, onClose, onConnected, session, link = false
           <>
             <div className={styles.authDivider} role="separator">or</div>
             <section className={styles.connectSection} aria-label="Other ways to sign in">
-              <button className={styles.walletRow} type="button" data-kind="provider" onClick={() => void authClient.signIn.social({ provider: "google", callbackURL: `${window.location.pathname}${window.location.search}` })}>
-                <span className={styles.walletBlank} aria-hidden="true"><Icon name="google" /></span>
-                <span className={styles.walletName}>Continue with Google</span>
-              </button>
+              <GoogleSignInButton onClick={() => void authClient.signIn.social({ provider: "google", callbackURL: `${window.location.pathname}${window.location.search}` })} />
             </section>
             {/* Email sign-in is reserved here and arrives with PR8. */}
           </>

@@ -40,6 +40,20 @@ async function account(page: Page, { signedIn = false, verify = { status: 200, b
   return calls;
 }
 
+// Google's sign-in branding: the four-colour G on Google's own button colours,
+// its light button in the light theme and its dark button in the dark one.
+const googleColours = {
+  light: { background: "rgb(255, 255, 255)", text: "rgb(31, 31, 31)", outline: "rgb(116, 119, 117)" }, // design-lint-disable-line raw-rgba Google's published sign-in button colours, asserted as rendered
+  dark: { background: "rgb(19, 19, 20)", text: "rgb(227, 227, 227)", outline: "rgb(142, 145, 143)" }, // design-lint-disable-line raw-rgba Google's published sign-in button colours, asserted as rendered
+};
+async function expectGoogleBranded(button: ReturnType<Page["locator"]>) {
+  for (const fill of ["#4285F4", "#34A853", "#FBBC05", "#EA4335"]) await expect(button.locator(`svg path[fill="${fill}"]`)).toHaveCount(1); // design-lint-disable-line raw-color Google's published sign-in button colours, asserted as rendered
+  const theme = await button.page().evaluate(() => document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  await expect(button).toHaveCSS("background-color", googleColours[theme].background);
+  await expect(button).toHaveCSS("color", googleColours[theme].text);
+  await expect(button).toHaveCSS("border-top-color", googleColours[theme].outline);
+}
+
 const modal = (page: Page) => page.getByRole("dialog", { name: "Sign in to Seametry" });
 // A row's accessible name is its action; its visible text is the wallet and a badge.
 const names = (locator: ReturnType<Page["locator"]>) => locator.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label") ?? node.textContent ?? ""));
@@ -151,6 +165,7 @@ test("no wallet in a desktop browser: install links, and Google still offered", 
   await expect(dialog.getByRole("link", { name: "Install Solflare" })).toHaveAttribute("href", "https://solflare.com/download");
   await expect(dialog.getByRole("link", { name: "Install Backpack" })).toHaveAttribute("href", "https://backpack.app/download");
   await expect(dialog.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await expectGoogleBranded(dialog.getByRole("button", { name: "Continue with Google" }));
   await shot(page, "modal-no-wallet");
 });
 
