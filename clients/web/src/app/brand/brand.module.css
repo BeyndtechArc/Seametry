@@ -47,23 +47,16 @@
   font-size: var(--sm-font-size-small);
 }
 
-.heroPlates {
-  display: grid;
-  gap: var(--sm-space-3);
-}
-
-.plate {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 2 / 1;
-  padding: var(--sm-space-8);
-  background: var(--sm-surface-ground);
+/* The banner is opaque and carries its own ground, so it fills its frame
+   edge to edge rather than sitting on a plate. */
+.heroBanner {
+  min-width: 0;
   border: 0.5px solid var(--sm-line-strong);
 }
 
-.plate img {
-  width: 72%;
-  min-width: 0;
+.heroBanner img {
+  display: block;
+  width: 100%;
   height: auto;
 }
 
@@ -149,6 +142,11 @@
 
 .preview[data-shape="tall"] {
   padding: var(--sm-space-8);
+}
+
+.preview[data-shape="banner"] {
+  aspect-ratio: 16 / 9;
+  padding: 0;
 }
 
 .preview[data-shape="square"] {
@@ -395,69 +393,6 @@
   line-height: 1.2;
 }
 
-/* Misuse: the colour mark, wronged four ways. */
-.misuse {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sm-space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.misuse li {
-  min-width: 0;
-  display: grid;
-  gap: var(--sm-space-3);
-}
-
-.misuse p {
-  margin: 0;
-  color: var(--sm-text-secondary);
-  font-size: var(--sm-font-size-small);
-  line-height: 1.5;
-}
-
-.misuseTile {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  padding: var(--sm-space-7);
-  background: var(--sm-surface-ground);
-  border: 0.5px solid var(--sm-line-strong);
-}
-
-.misuseTile img {
-  min-width: 0;
-  height: 58%;
-}
-
-.misuseTile[data-misuse="stretch"] img {
-  transform: scaleX(1.5);
-}
-
-.misuseTile[data-misuse="turn"] img {
-  transform: rotate(24deg);
-}
-
-.misuseTile[data-misuse="recolour"] img {
-  filter: hue-rotate(150deg) saturate(1.6);
-}
-
-.misuseTile[data-misuse="rebuild"] {
-  align-content: center;
-  gap: var(--sm-space-2);
-}
-
-.misuseTile[data-misuse="rebuild"] img:first-child {
-  width: 70%;
-  height: auto;
-}
-
-.misuseTile[data-misuse="rebuild"] img:last-child {
-  height: 22%;
-}
-
 /* Using the mark. */
 .use {
   display: grid;
@@ -478,10 +413,6 @@
   .nameGrid,
   .typeGrid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .misuse {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .clearSpace {

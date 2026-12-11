@@ -10,7 +10,7 @@ const sizeWords = { tall: "tall", wide: "wide", square: "square" } as const;
  * components.md, Asset specimen: one file family previewed on the ground it
  * is made for, named, with what it is for and a link to every file.
  */
-export function AssetSpecimen({ asset, shape, sizeUnit }: { asset: KitAsset; shape: "mark" | "tall" | "wide" | "square"; sizeUnit: keyof typeof sizeWords }) {
+export function AssetSpecimen({ asset, shape, sizeUnit }: { asset: KitAsset; shape: "mark" | "tall" | "wide" | "square" | "banner"; sizeUnit: keyof typeof sizeWords }) {
   const files = [
     { label: "SVG", href: kitFile(svgFile(asset.id)), name: `${asset.name}, SVG` },
     ...asset.pngSizes.map((size) => ({ label: `PNG ${size}`, href: kitFile(pngFile(asset.id, size)), name: `${asset.name}, PNG ${size} pixels ${sizeWords[sizeUnit]}` })),

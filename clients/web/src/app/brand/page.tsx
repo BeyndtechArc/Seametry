@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { RouteAction, TextAction } from "@seametry/ui";
-import { allAssets, colours, descriptor, icons, kitArchive, lockups, marks, spacing, stackedLockups, svgFile, wordmarks } from "@/lib/brand-kit.mjs";
+import { allAssets, banners, colours, descriptor, icons, kitArchive, lockups, marks, spacing, stackedLockups, svgFile, wordmarks } from "@/lib/brand-kit.mjs";
 import { PublicShell, SectionHeading } from "../public-shell";
 import { AssetSpecimen, ColourChip, kitFile } from "./specimens";
 import styles from "./brand.module.css";
@@ -30,15 +30,9 @@ export default async function BrandPage() {
             <span>{fileCount} files and a note on colour and space, in one zip</span>
           </div>
         </div>
-        <div className={styles.heroPlates}>
-          <div className={styles.plate} data-sm-theme="light">
-            {/* eslint-disable-next-line @next/next/no-img-element -- next/image writes an inline style attribute, which this site's CSP refuses; an SVG needs none of its optimisation. */}
-            <img src={kitFile(svgFile("lockup-colour"))} alt="The Seametry lockup in colour on the light ground" />
-          </div>
-          <div className={styles.plate} data-sm-theme="dark">
-            {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-            <img src={kitFile(svgFile("lockup-colour-reversed"))} alt="The Seametry lockup in colour on the dark ground" />
-          </div>
+        <div className={styles.heroBanner}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- next/image writes an inline style attribute, which this site's CSP refuses; an SVG needs none of its optimisation. */}
+          <img src={kitFile(svgFile("banner-dark"))} alt="The Seametry banner: the lockup on the dark ground over a field of green diamonds" />
         </div>
       </header>
 
@@ -51,10 +45,10 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-lockup">
-        <SectionHeading index="02" title={["The lockup sets the name and what it is beside the mark,", "measured from the mark's own ink."]} />
+        <SectionHeading index="02" title={["The lockup sets the name over what it is, beside the mark,", "drawn as the site's own header draws it."]} />
         <p className={styles.sizeNote} id="brand-lockup">
-          The name&apos;s capitals stand at a quarter of the mark&apos;s height, and {descriptor} is set at half their height and spaced to span the name exactly.
-          The pair is centred on the mark. Every word is outlined, so no font is needed to place a file. PNG sizes are widths in pixels.
+          The lockup is the header&apos;s Brand mark drawn larger from the same values: the name in Sentient over {descriptor} in Switzer, low beside the mark.
+          Lockups and wordmarks come in black and white only. Every word is outlined, so no font is needed to place a file. PNG sizes are widths in pixels.
         </p>
         <h3 className={styles.groupTitle}>Horizontal</h3>
         <div className={styles.specimens} data-shape="wide">
@@ -71,10 +65,15 @@ export default async function BrandPage() {
       </section>
 
       <section className={styles.section} aria-labelledby="brand-icons">
-        <SectionHeading index="03" title={["A square slot takes the mark on a ground,", "the certificate or the touchstone, never cropped."]} />
-        <p className={styles.sizeNote} id="brand-icons">PNG sizes are the square&apos;s edge in pixels. 400 fits an X or LinkedIn avatar.</p>
+        <SectionHeading index="03" title={["Squares and covers carry the mark on a ground,", "the certificate or the touchstone, never cropped."]} />
+        <p className={styles.sizeNote} id="brand-icons">Icon PNG sizes are the square&apos;s edge in pixels; 400 fits an X or LinkedIn avatar. Banner PNG sizes are widths.</p>
+        <h3 className={styles.groupTitle}>Icon</h3>
         <div className={styles.specimens}>
           {icons.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="square" sizeUnit="square" />)}
+        </div>
+        <h3 className={styles.groupTitle}>Banner</h3>
+        <div className={styles.specimens} data-shape="wide">
+          {banners.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="banner" sizeUnit="wide" />)}
         </div>
       </section>
 
@@ -84,7 +83,7 @@ export default async function BrandPage() {
           <figure className={styles.clearSpace} data-sm-theme="light">
             <div className={styles.clearSpaceBox}>
               {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-              <img src={kitFile(svgFile("lockup-colour"))} alt="The lockup inside its clear space" />
+              <img src={kitFile(svgFile("lockup-black"))} alt="The lockup inside its clear space" />
             </div>
             <figcaption>The dashed line is the clear space: nothing else enters it, not text, not another mark, not the edge of the page.</figcaption>
           </figure>
@@ -168,44 +167,8 @@ export default async function BrandPage() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="brand-misuse">
-        <SectionHeading index="08" title={["The mark is placed as it was drawn,", "never stretched, turned, recoloured or rebuilt."]} />
-        <ul className={styles.misuse} id="brand-misuse">
-          <li>
-            <div className={styles.misuseTile} data-sm-theme="light" data-misuse="stretch">
-              {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-              <img src={kitFile(svgFile("mark-colour"))} alt="" />
-            </div>
-            <p>Do not stretch or squash the mark.</p>
-          </li>
-          <li>
-            <div className={styles.misuseTile} data-sm-theme="light" data-misuse="turn">
-              {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-              <img src={kitFile(svgFile("mark-colour"))} alt="" />
-            </div>
-            <p>Do not turn the mark.</p>
-          </li>
-          <li>
-            <div className={styles.misuseTile} data-sm-theme="light" data-misuse="recolour">
-              {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-              <img src={kitFile(svgFile("mark-colour"))} alt="" />
-            </div>
-            <p>Do not recolour it. Colour, black or white only.</p>
-          </li>
-          <li>
-            <div className={styles.misuseTile} data-sm-theme="light" data-misuse="rebuild">
-              {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-              <img src={kitFile(svgFile("wordmark-black"))} alt="" />
-              {/* eslint-disable-next-line @next/next/no-img-element -- as above. */}
-              <img src={kitFile(svgFile("mark-colour"))} alt="" />
-            </div>
-            <p>Do not rebuild the lockup. Use the files as drawn.</p>
-          </li>
-        </ul>
-      </section>
-
       <section className={styles.section} aria-labelledby="brand-use">
-        <SectionHeading index="09" title={["Using the mark names Seametry,", "and does not by itself say Seametry endorses you."]} />
+        <SectionHeading index="08" title={["Using the mark names Seametry,", "and does not by itself say Seametry endorses you."]} />
         <div className={styles.use} id="brand-use">
           <p>
             Use the mark and the name to refer to Seametry, to link to it, and to show an integration

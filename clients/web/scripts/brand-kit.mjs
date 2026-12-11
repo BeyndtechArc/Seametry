@@ -27,7 +27,7 @@ import { createRequire } from "node:module";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { allAssets, colours, descriptor, icons, kitArchive, lockups, marks, pngFile, spacing, stackedLockups, svgFile, wordmarks } from "../src/lib/brand-kit.mjs";
+import { allAssets, banners, colours, descriptor, icons, kitArchive, lockups, marks, pngFile, spacing, stackedLockups, svgFile, wordmarks } from "../src/lib/brand-kit.mjs";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(web, "public", "brand");
@@ -102,6 +102,21 @@ function oneInkMark(colour, id) {
   return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${logoWidth}" height="${logoHeight}"><rect width="${logoWidth}" height="${logoHeight}" fill="#fff"/>${cuts}</mask></defs><g mask="url(#${id})" fill="${colour}">${parts}</g>`;
 }
 
+/**
+ * The mark in two greens and no outline, for the banner: what is green in
+ * colour turns dark, what is violet takes the brand green, and the black
+ * details take the ground they sit on. Storm's banner sketch (11 December
+ * 2026) set the mark this way on the touchstone, where the black outlines
+ * would vanish into the ground and leave the keys ragged.
+ */
+function tonalMark(body, bands, ground) {
+  const tone = { [colourToken("brand.green")]: body, [colourToken("brand.violet")]: bands, [ink]: ground };
+  return paths
+    .filter((path) => path.fill)
+    .map((path) => `<path d="${path.d}" fill="${tone[path.fill]}"${path.fillRule ? ` fill-rule="${path.fillRule}"` : ""}/>`)
+    .join("");
+}
+
 /** The mark's ink, measured by the renderer, outlines included. */
 const markInk = (() => {
   const box = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${logoWidth} ${logoHeight}">${colourMark}</svg>`).getBBox();
@@ -112,152 +127,236 @@ const markInk = (() => {
 // The words -----------------------------------------------------------------
 
 /**
- * One line of outlined type, in font units with its baseline at y 0 and y
- * running down, as SVG draws. Tracking is added between letters only, so the
- * line's ink ends at its last letter.
+ * The house lockup is the Brand mark in the site's rails
+ * (src/app/brand-mark.tsx and its stylesheet): the name over its descriptor,
+ * set low beside the mark. The kit draws that same arrangement larger, from
+ * the same token values, so a partner's file and the nav cannot disagree.
+ * The multipliers are the stylesheet's own: the mark is 1.5 of space 8, the
+ * descriptor 0.8 of the micro size with half the serial tracking, and the
+ * words sit space 2 plus space 1 above the mark's foot.
+ */
+const px = (path) => parseFloat(token(path));
+const nav = {
+  nameSize: px("font.size.lead"),
+  nameTracking: parseFloat(token("font.tracking.title")),
+  descriptorSize: px("font.size.micro") * 0.8,
+  descriptorTracking: parseFloat(token("font.tracking.serial")) / 2,
+  lineGap: px("space.2"),
+  markBox: px("space.8") * 1.5,
+  markToWords: px("space.3"),
+  footLift: px("space.2") + px("space.1"),
+};
+
+/**
+ * One line of outlined type, in font units with its pen starting at x 0, its
+ * baseline at y 0 and y running down, as SVG draws. The vertical metrics are
+ * the ones a browser lays the line out with (the typo metrics when the font
+ * asks for them), so a line placed by its box lands where the nav puts it.
  */
 function setLine({ file, weight, text, tracking }) {
   const font = fontkit.openSync(join(web, "fonts", file)).getVariation({ wght: weight });
+  const os2 = font["OS/2"];
+  const typo = Boolean(os2?.fsSelection?.useTypoMetrics);
   const run = font.layout(text);
   let pen = 0;
   let d = "";
-  let left = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
+  const ink = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
   run.glyphs.forEach((glyph, index) => {
     const position = run.positions[index];
     const placed = glyph.path.scale(1, -1).translate(pen + position.xOffset, -position.yOffset);
     d += placed.toSVG();
     if (placed.commands.length > 0) {
-      left = Math.min(left, placed.bbox.minX);
-      right = Math.max(right, placed.bbox.maxX);
-      bottom = Math.max(bottom, placed.bbox.maxY);
+      ink.left = Math.min(ink.left, placed.bbox.minX);
+      ink.right = Math.max(ink.right, placed.bbox.maxX);
+      ink.top = Math.min(ink.top, placed.bbox.minY);
+      ink.bottom = Math.max(ink.bottom, placed.bbox.maxY);
     }
-    pen += position.xAdvance + (index < run.glyphs.length - 1 ? parseFloat(tracking) * font.unitsPerEm : 0);
+    pen += position.xAdvance + tracking * font.unitsPerEm;
   });
-  return { d, left, width: right - left, capHeight: font.capHeight, depth: bottom, unitsPerEm: font.unitsPerEm };
+  return {
+    d,
+    ink,
+    unitsPerEm: font.unitsPerEm,
+    ascent: typo ? os2.typoAscender : font.hhea.ascent,
+    descent: -(typo ? os2.typoDescender : font.hhea.descent),
+  };
 }
 
-const nameLine = setLine({ file: "Sentient-Variable.ttf", weight: 400, text: "Seametry", tracking: token("font.tracking.title") });
-/**
- * The descriptor's capitals stand at this share of the name's. Spanning the
- * name at the serial tracking alone set it larger, loud enough to compete
- * with the name; 0.4 needed 0.6em of tracking and read as loose letters.
- */
-const descriptorCapShare = 0.5;
+const nameLine = setLine({ file: "Sentient-Variable.ttf", weight: 400, text: "Seametry", tracking: nav.nameTracking });
+const descriptorLine = setLine({ file: "Switzer-Variable.ttf", weight: 500, text: descriptor, tracking: nav.descriptorTracking });
 
 /**
- * The descriptor, tracked so its ink spans the name's ink exactly at
- * descriptorCapShare. Tracking is linear in the gaps between letters, so it
- * is solved from one untracked setting rather than searched for.
+ * A line set at `size` in a line box as tall as the size (line-height 1,
+ * as the Brand mark sets it), its pen at x and its box's top at top. The
+ * baseline sits where a browser puts it: half the leading, which is negative
+ * here, then the ascent.
  */
-const descriptorLine = (() => {
-  const plain = setLine({ file: "Switzer-Variable.ttf", weight: 500, text: descriptor, tracking: "0em" });
-  const scale = (descriptorCapShare * nameLine.capHeight) / plain.capHeight;
-  const gaps = [...descriptor].length - 1;
-  const tracking = (nameLine.width / scale - plain.width) / gaps / plain.unitsPerEm;
-  if (tracking < 0 || tracking > 0.5) {
-    throw new Error(`"${descriptor}" would need ${tracking.toFixed(3)}em tracking to span the name at ${descriptorCapShare} of its capital height; choose a share that keeps it between 0 and 0.5em.`);
-  }
-  return { ...setLine({ file: "Switzer-Variable.ttf", weight: 500, text: descriptor, tracking: `${tracking}em` }), scale };
-})();
+function placeLine(line, size, x, top, colour) {
+  const scale = size / line.unitsPerEm;
+  const baseline = top + (size - (line.ascent + line.descent) * scale) / 2 + line.ascent * scale;
+  return {
+    body: `<path fill="${colour}" transform="translate(${round(x)} ${round(baseline)}) scale(${fine(scale)})" d="${line.d}"/>`,
+    ink: { x0: x + line.ink.left * scale, x1: x + line.ink.right * scale, y0: baseline + line.ink.top * scale, y1: baseline + line.ink.bottom * scale },
+  };
+}
 
 /**
- * The name over the descriptor, for a name whose capitals stand `capHeight`
- * tall, with the descriptor below the name's descender and its own capital
- * height to spare. Returns the block's paths with its ink's left edge at x 0
- * and the name's capital line at y 0. `height` runs to the last baseline,
- * which is what the block is centred by; `depth` is the ink below it, which
- * a cropped file must still include.
+ * The name's box, and the descriptor's below it after the gap, both pens at
+ * x. Without a descriptor colour the name is set alone.
  */
-function wordBlock(capHeight, colour, { withDescriptor = true } = {}) {
-  const nameScale = capHeight / nameLine.capHeight;
-  const descriptorScale = descriptorLine.scale * nameScale;
-  const descriptorCap = descriptorLine.capHeight * descriptorScale;
-  const nameBaseline = capHeight;
-  const descriptorBaseline = nameBaseline + nameLine.depth * nameScale + descriptorCap + descriptorCap;
-  const name = `<path fill="${colour}" transform="translate(${round(-nameLine.left * nameScale)} ${round(nameBaseline)}) scale(${fine(nameScale)})" d="${nameLine.d}"/>`;
-  const words = `<path fill="${colour}" transform="translate(${round(-descriptorLine.left * descriptorScale)} ${round(descriptorBaseline)}) scale(${fine(descriptorScale)})" d="${descriptorLine.d}"/>`;
-  const width = nameLine.width * nameScale;
-  return withDescriptor
-    ? { body: name + words, width, height: descriptorBaseline, depth: descriptorLine.depth * descriptorScale }
-    : { body: name, width, height: nameBaseline, depth: nameLine.depth * nameScale };
+function placeWords(x, top, { name, descriptor }) {
+  const nameLinePlaced = placeLine(nameLine, nav.nameSize, x, top, name);
+  if (!descriptor) return [nameLinePlaced];
+  return [nameLinePlaced, placeLine(descriptorLine, nav.descriptorSize, x, top + nav.nameSize + nav.lineGap, descriptor)];
 }
 
 // Compositions --------------------------------------------------------------
 
-const svg = (width, height, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round(width)} ${round(height)}" width="${round(width)}" height="${round(height)}"><title>Seametry</title>${body}</svg>\n`;
+const union = (boxes) => ({
+  x0: Math.min(...boxes.map((box) => box.x0)),
+  y0: Math.min(...boxes.map((box) => box.y0)),
+  x1: Math.max(...boxes.map((box) => box.x1)),
+  y1: Math.max(...boxes.map((box) => box.y1)),
+});
 
-/** The mark placed with its ink's top left at (x, y) and its ink `height` tall. */
+/**
+ * One file, cropped to its ink and scaled so its height is 1000 units, so a
+ * partner opening any SVG meets it at a workable size.
+ */
+function frame(parts) {
+  const box = union(parts.map((part) => part.ink));
+  const scale = 1000 / (box.y1 - box.y0);
+  const width = (box.x1 - box.x0) * scale;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${round(width)} 1000" width="${round(width)}" height="1000"><title>Seametry</title><g transform="scale(${fine(scale)}) translate(${round(-box.x0 * 1000) / 1000} ${round(-box.y0 * 1000) / 1000})">${parts.map((part) => part.body).join("")}</g></svg>\n`;
+}
+
+/** The mark drawn `height` tall from logo.svg's own box at (x, y), with its ink's box. */
 function placeMark(markBody, x, y, height) {
-  const scale = height / markInk.height;
-  return `<g transform="translate(${round(x - markInk.x * scale)} ${round(y - markInk.y * scale)}) scale(${fine(scale)})">${markBody}</g>`;
+  const scale = height / logoHeight;
+  return {
+    body: `<g transform="translate(${round(x)} ${round(y)}) scale(${fine(scale)})">${markBody}</g>`,
+    ink: { x0: x + markInk.x * scale, y0: y + markInk.y * scale, x1: x + (markInk.x + markInk.width) * scale, y1: y + (markInk.y + markInk.height) * scale },
+  };
 }
 
 /** The mark alone, cropped to its ink, so the clear space rule measures from what is seen. */
-function markSvg(markBody) {
-  return svg(markInk.width, markInk.height, placeMark(markBody, 0, 0, markInk.height));
-}
+const markSvg = (markBody) => frame([placeMark(markBody, 0, 0, logoHeight)]);
 
 /**
- * The horizontal lockup. The mark is 1000 units tall. The name's capitals
- * are 26 percent of it, the block of name and descriptor is centred on the
- * mark's ink, and the space between them is the name's capital height,
- * measured from the mark's rightmost ink.
+ * The horizontal lockup, as the Brand mark draws it: the mark in its box,
+ * the words space 3 to its right, their two line boxes ending space 2 plus
+ * space 1 above the box's foot.
  */
-function lockupSvg(markBody, wordColour) {
-  const markHeight = 1000;
-  const markWidth = markInk.width * (markHeight / markInk.height);
-  const block = wordBlock(0.26 * markHeight, wordColour);
-  const gap = 0.26 * markHeight;
-  const blockTop = (markHeight - block.height) / 2;
-  return svg(markWidth + gap + block.width, Math.max(markHeight, blockTop + block.height + block.depth), placeMark(markBody, 0, 0, markHeight) + `<g transform="translate(${round(markWidth + gap)} ${round(blockTop)})">${block.body}</g>`);
+function lockupParts(markBody, wordColours) {
+  const wordsTop = nav.markBox - nav.footLift - (nav.nameSize + nav.lineGap + nav.descriptorSize);
+  return [placeMark(markBody, 0, 0, nav.markBox), ...placeWords(nav.markBox + nav.markToWords, wordsTop, wordColours)];
 }
+const lockupSvg = (markBody, colour) => frame(lockupParts(markBody, { name: colour, descriptor: colour }));
 
 /**
- * The stacked lockup: the mark centred over the words. The name spans the
- * mark's ink width, and the space between the mark and the name's capitals
- * is a sixth of the mark's height.
+ * The stacked lockup: the same mark and words at the same sizes, the mark
+ * over the words, each line centred on the mark's ink, and space 3 between
+ * the mark's ink and the name's.
  */
-function stackedSvg(markBody, wordColour) {
-  const markHeight = 1000;
-  const markWidth = markInk.width * (markHeight / markInk.height);
-  const capHeight = (markWidth * nameLine.capHeight) / nameLine.width;
-  const block = wordBlock(capHeight, wordColour);
-  const gap = markHeight / 6;
-  const width = Math.max(markWidth, block.width);
-  return svg(
-    width,
-    markHeight + gap + block.height + block.depth,
-    placeMark(markBody, (width - markWidth) / 2, 0, markHeight) + `<g transform="translate(${round((width - block.width) / 2)} ${round(markHeight + gap)})">${block.body}</g>`,
-  );
+function stackedSvg(markBody, colour) {
+  const mark = placeMark(markBody, 0, 0, nav.markBox);
+  const centre = (mark.ink.x0 + mark.ink.x1) / 2;
+  const centred = (line, size, top) => {
+    const probe = placeLine(line, size, 0, top, colour);
+    return placeLine(line, size, centre - (probe.ink.x0 + probe.ink.x1) / 2, top, colour);
+  };
+  const nameTop = mark.ink.y1 + nav.markToWords - placeLine(nameLine, nav.nameSize, 0, 0, colour).ink.y0;
+  return frame([mark, centred(nameLine, nav.nameSize, nameTop), centred(descriptorLine, nav.descriptorSize, nameTop + nav.nameSize + nav.lineGap)]);
 }
 
-/** The name alone, or over its descriptor, cropped to the ink. */
-function wordmarkSvg(colour, withDescriptor) {
-  const block = wordBlock(1000, colour, { withDescriptor });
-  return svg(block.width, block.height + block.depth, block.body);
-}
+/** The name alone, or over its descriptor as the Brand mark sets them, cropped to the ink. */
+const wordmarkSvg = (colour, withDescriptor) => frame(placeWords(0, 0, { name: colour, descriptor: withDescriptor ? colour : undefined }));
 
 /** The colour mark centred on a square of one of the house grounds, its ink six tenths of the square. */
 function iconSvg(ground) {
   const edge = 1024;
-  const height = 0.6 * edge;
-  const width = markInk.width * (height / markInk.height);
-  return svg(edge, edge, `<rect width="${edge}" height="${edge}" fill="${ground}"/>` + placeMark(colourMark, (edge - width) / 2, (edge - height) / 2, height));
+  const height = (0.6 * edge * logoHeight) / markInk.height;
+  const probe = placeMark(colourMark, 0, 0, height);
+  const mark = placeMark(colourMark, (edge - (probe.ink.x1 - probe.ink.x0)) / 2 - probe.ink.x0, (edge - (probe.ink.y1 - probe.ink.y0)) / 2 - probe.ink.y0, height);
+  return frame([{ body: `<rect width="${edge}" height="${edge}" fill="${ground}"/>`, ink: { x0: 0, y0: 0, x1: edge, y1: edge } }, mark]);
+}
+
+/**
+ * A seeded generator, so every build draws the same banner and a partner's
+ * file does not change under them between deploys. Mulberry32.
+ */
+function seeded(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Diamonds on a square pitch, one path for the lot. Blocks of three by three
+ * are cut out at random, at `openness(row)` for the block starting on that
+ * row, so the field breaks up into rectangular gaps where it is asked to.
+ */
+function diamondField({ x0, y0, columns, rows, pitch, radius, openness, random }) {
+  const cut = new Set();
+  for (let row = 0; row < rows; row += 3) {
+    for (let column = 0; column < columns; column += 3) {
+      if (random() < openness(row)) cut.add(`${row / 3}:${column / 3}`);
+    }
+  }
+  let d = "";
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      if (cut.has(`${Math.floor(row / 3)}:${Math.floor(column / 3)}`)) continue;
+      const x = x0 + column * pitch;
+      const y = y0 + row * pitch;
+      d += `M${x} ${y - radius}l${radius} ${radius}l${-radius} ${radius}l${-radius} ${-radius}z`;
+    }
+  }
+  return d;
+}
+
+/**
+ * The banner, after Storm's sketch of 11 December 2026: the house lockup on
+ * the touchstone in the two-green mark, its name in the primary text tone and
+ * its descriptor in the tertiary, as the dark header sets them; a field of
+ * brand-green diamonds across the lower part that breaks up as it rises; and
+ * a short strip of the same diamonds at the top right. 1920 by 1080, the 16
+ * by 9 of a cover slide and a video frame.
+ */
+function bannerSvg() {
+  const [width, height] = [1920, 1080];
+  const ground = colourToken("theme.dark.surface.ground");
+  const green = colourToken("brand.green");
+  const parts = lockupParts(tonalMark(colourToken("scale.touch.200"), green, ground), { name: colourToken("theme.dark.text.primary"), descriptor: colourToken("theme.dark.text.tertiary") });
+  const box = union(parts.map((part) => part.ink));
+  const scale = (0.2 * height) / nav.markBox;
+  const x = width / 2 - ((box.x0 + box.x1) / 2) * scale;
+  const y = 0.36 * height - ((box.y0 + box.y1) / 2) * scale;
+  const pitch = 24;
+  const radius = 4;
+  const random = seeded(20261211);
+  const fieldRows = Math.floor((0.37 * height) / pitch);
+  const field = diamondField({
+    x0: pitch / 2, y0: height - fieldRows * pitch + pitch / 2, columns: width / pitch, rows: fieldRows, pitch, radius, random,
+    openness: (row) => 0.6 * Math.max(0, 1 - row / (fieldRows - 3)),
+  });
+  const strip = diamondField({
+    x0: Math.round((0.65 * width) / pitch) * pitch + pitch / 2, y0: 3 * pitch, columns: Math.round((0.17 * width) / pitch), rows: 2, pitch, radius, random,
+    openness: () => 0,
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><title>Seametry</title><rect width="${width}" height="${height}" fill="${ground}"/><path fill="${green}" d="${field}${strip}"/><g transform="translate(${round(x)} ${round(y)}) scale(${fine(scale)})">${parts.map((part) => part.body).join("")}</g></svg>\n`;
 }
 
 const drawings = {
   "mark-colour": () => markSvg(colourMark),
   "mark-black": () => markSvg(oneInkMark(ink, "cut")),
   "mark-white": () => markSvg(oneInkMark(white, "cut")),
-  "lockup-colour": () => lockupSvg(colourMark, ink),
-  "lockup-colour-reversed": () => lockupSvg(colourMark, white),
   "lockup-black": () => lockupSvg(oneInkMark(ink, "cut"), ink),
   "lockup-white": () => lockupSvg(oneInkMark(white, "cut"), white),
-  "stacked-colour": () => stackedSvg(colourMark, ink),
-  "stacked-colour-reversed": () => stackedSvg(colourMark, white),
   "stacked-black": () => stackedSvg(oneInkMark(ink, "cut"), ink),
   "stacked-white": () => stackedSvg(oneInkMark(white, "cut"), white),
   "wordmark-black": () => wordmarkSvg(ink, false),
@@ -266,6 +365,7 @@ const drawings = {
   "wordmark-descriptor-white": () => wordmarkSvg(white, true),
   "icon-light": () => iconSvg(colourToken("theme.light.surface.ground")),
   "icon-dark": () => iconSvg(colourToken("theme.dark.surface.ground")),
+  "banner-dark": () => bannerSvg(),
 };
 
 for (const asset of allAssets) {
@@ -280,6 +380,7 @@ const groups = [
   ["stacked", stackedLockups],
   ["wordmark", wordmarks],
   ["icon", icons],
+  ["banner", banners],
 ];
 const folderOf = (asset) => groups.find(([, list]) => list.includes(asset))[0];
 /** Marks are sized by height, everything else by width. */
@@ -311,13 +412,14 @@ const note = [
   "",
   "Folders",
   "  mark      the house mark alone: colour, black, white",
-  "  lockup    the mark beside the name and its descriptor",
-  "  stacked   the mark over the name and its descriptor",
-  "  wordmark  the name alone, and the name over its descriptor",
+  "  lockup    the mark beside the name and its descriptor, black and white",
+  "  stacked   the mark over the name and its descriptor, black and white",
+  "  wordmark  the name alone, and the name over its descriptor, black and white",
   "  icon      the colour mark on a square ground, for avatars and app tiles",
+  "  banner    the lockup over a field of diamonds, 16 by 9, for covers and headers",
   "",
   "Every file is an SVG, and a PNG with a transparent ground at the sizes in its name.",
-  "Mark PNG sizes are heights, every other PNG size is a width. Icons are opaque squares.",
+  "Mark PNG sizes are heights, every other PNG size is a width. Icons and the banner are opaque.",
   "",
   "Colour",
   ...colours.map((colour) => `  ${colour.name.padEnd(16)} ${colourToken(colour.token)}  ${colour.job}`),
@@ -327,7 +429,6 @@ const note = [
   `  The mark is never smaller than ${spacing.markMinimumPx}px tall on screen or ${spacing.markMinimumMm}mm in print.`,
   `  The lockup is never narrower than ${spacing.lockupMinimumPx}px.`,
   "",
-  "Do not stretch, rotate, recolour, outline or add effects to the mark, or rebuild the lockup.",
   "Using the mark does not by itself say Seametry endorses, sponsors or partners with anyone.",
   "",
 ].join("\n");

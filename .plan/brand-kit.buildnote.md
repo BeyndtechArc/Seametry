@@ -7,18 +7,21 @@ Question:    Can a partner take the Seametry mark, lockup, colours and type
              from one page, in the format their tool needs, and place them
              the way the house places them?
 Sections:    Hero: what is this page, and where is everything at once
-             (the one Key: Download the brand kit, a zip of every file).
+             (the one Key: Download the brand kit, a zip of every file),
+             with the banner beside the words as the page's picture.
              01 The mark: which mark file do I use on my ground?
              02 The lockup: how do the mark, the name and what it is sit
                 together, horizontal and stacked, and the wordmark alone?
-             03 Icons: what goes in a square avatar or app slot?
+             03 Icons and banner: what goes in a square avatar or app
+                slot, and on a cover slide or a page header?
              04 Space and size: how much room and how small?
              05 Colour: which values reproduce the mark?
              06 Type: which faces set the name and the words, and where
                 do I get them?
              07 The name: how is Seametry written and described?
-             08 Misuse: what must never be done to the mark?
-             09 Using the mark: what does using it say, and who do I ask?
+             08 Using the mark: what does using it say, and who do I ask?
+             (A misuse section was built and removed at Storm's request, 11
+             December 2026.)
 Components:  Section heading (public-shell.tsx), Route action as the Key
              (one per view), Text action for each file link, Asset specimen
              (new), Colour chip (new), Register footer (gains Brand kit).
@@ -51,11 +54,14 @@ Assumptions: 1. Clear space is one quarter of the mark's height on every
              descriptor "Open-AP ETF" in Switzer 500, the words the Brand
              mark sets under the name (Storm asked for the descriptor, 11
              December 2026). Both are outlined so a partner needs no font.
-             Proportions are measured: the mark from its rendered ink (179.92
-             by 209.94 inside logo.svg's 229 by 232), the name's capitals at
-             0.26 of the mark's height, the descriptor at half the name's
-             capital height and tracked to span the name exactly, the pair
-             centred on the mark's ink, the gap one name capital height. The ITF Free Font License section 01
+             The horizontal lockup is the header's Brand mark drawn larger
+             from the same token values and stylesheet multipliers, with each
+             line's baseline placed from the fonts' typo metrics as Chromium
+             places it, so it cannot differ from the nav (Storm, 11 December
+             2026, after a justified descriptor read differently from it).
+             Lockups, stacked lockups and wordmarks come in black and white
+             only (Storm, 11 December 2026); the mark keeps its colour
+             version, and the icons stay in colour for avatars. The ITF Free Font License section 01
              permits wordmarks and vector files made with the font; the font
              files themselves are never offered.
              3. Mono marks cut the drawing's outlines out as transparent
@@ -70,7 +76,17 @@ Assumptions: 1. Clear space is one quarter of the mark's height on every
              touchable thing; they are chip sized, the size provenance blue
              is allowed, so no green surface is larger than a chip.
              7. Artwork.png and the X banner are campaign images, not the
-             identity, and are left out of the kit.
+             identity, and are left out of the kit. The kit's own banner is
+             drawn from Storm's sketch of 11 December 2026: the house lockup
+             on the touchstone with the mark in two greens and no outline
+             (scale.touch.200 for the body, brand.green for the bands),
+             the name in dark text.primary, the descriptor in
+             text.tertiary, and a field of brand-green diamonds across the
+             lower 37 percent that breaks into gaps as it rises, plus a two
+             row strip at the top right. The gaps come from a seeded
+             generator, so every build draws the same file. Each diamond is
+             8px across at 1920 wide, so no green area is larger than a
+             chip.
              8. The generated files are not committed: the build draws them,
              as it fetches the fonts, so the files cannot drift from
              logo.svg or the tokens.

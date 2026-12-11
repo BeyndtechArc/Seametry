@@ -29,18 +29,14 @@ export const descriptor = "Open-AP ETF";
 
 /** @type {KitAsset[]} */
 export const lockups = [
-  { id: "lockup-colour", name: "Colour on light", use: "The colour mark, the name and its descriptor in black, on a light ground.", ground: "light", pngSizes: [800, 1600, 3200] },
-  { id: "lockup-colour-reversed", name: "Colour on dark", use: "The colour mark, the name and its descriptor in white, on a dark ground.", ground: "dark", pngSizes: [800, 1600, 3200] },
-  { id: "lockup-black", name: "Black", use: "One ink, for one-colour print and light grounds.", ground: "light", pngSizes: [800, 1600, 3200] },
-  { id: "lockup-white", name: "White", use: "One ink, reversed out of a dark ground.", ground: "dark", pngSizes: [800, 1600, 3200] },
+  { id: "lockup-black", name: "Black", use: "For light grounds and one-colour print.", ground: "light", pngSizes: [800, 1600, 3200] },
+  { id: "lockup-white", name: "White", use: "Reversed out of a dark ground.", ground: "dark", pngSizes: [800, 1600, 3200] },
 ];
 
 /** @type {KitAsset[]} */
 export const stackedLockups = [
-  { id: "stacked-colour", name: "Stacked, colour on light", use: "The mark over the words, for square and portrait spaces.", ground: "light", pngSizes: [600, 1200, 2400] },
-  { id: "stacked-colour-reversed", name: "Stacked, colour on dark", use: "The mark over the words in white, on a dark ground.", ground: "dark", pngSizes: [600, 1200, 2400] },
-  { id: "stacked-black", name: "Stacked, black", use: "One ink, for one-colour print and light grounds.", ground: "light", pngSizes: [600, 1200, 2400] },
-  { id: "stacked-white", name: "Stacked, white", use: "One ink, reversed out of a dark ground.", ground: "dark", pngSizes: [600, 1200, 2400] },
+  { id: "stacked-black", name: "Stacked, black", use: "The mark over the words, for square and portrait spaces on light grounds.", ground: "light", pngSizes: [600, 1200, 2400] },
+  { id: "stacked-white", name: "Stacked, white", use: "The mark over the words, reversed out of a dark ground.", ground: "dark", pngSizes: [600, 1200, 2400] },
 ];
 
 /** @type {KitAsset[]} */
@@ -57,7 +53,12 @@ export const icons = [
   { id: "icon-dark", name: "Icon on the touchstone", use: "Square avatars, app tiles and directory listings on dark pages.", ground: "dark", pngSizes: [400, 512, 1024] },
 ];
 
-export const allAssets = [...marks, ...lockups, ...stackedLockups, ...wordmarks, ...icons];
+/** @type {KitAsset[]} */
+export const banners = [
+  { id: "banner-dark", name: "Banner on the touchstone", use: "Cover slides, page headers and link previews, 16 by 9.", ground: "dark", pngSizes: [1920, 3840] },
+];
+
+export const allAssets = [...marks, ...lockups, ...stackedLockups, ...wordmarks, ...icons, ...banners];
 
 /** @param {string} id */
 export const svgFile = (id) => `seametry-${id}.svg`;
