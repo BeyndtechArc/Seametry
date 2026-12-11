@@ -7,6 +7,7 @@ import { conditionsFor, deployment, firstTouchFrom, quoteReport, visitReport, ty
 import { admissions } from "./allocation/admissions";
 import type { PreparedLeg } from "./allocation/execution";
 import { postInternal } from "./internal-gateway";
+import type { ActivityFunding, ActivityFundingObservation, ActivityFundingSubmission } from "./fund/report";
 
 // Sends activity reports to Execution's record on the Go Gateway, after the
 // response, so recording never delays or fails a trade. One retry covers a
@@ -78,4 +79,16 @@ export function recordFunnel(events: { kind: string; wallet?: string; quote_id?:
 export function recordVisit(path: unknown, refCode: unknown) {
   const report = visitReport(path, refCode, currentDeployment);
   after(() => send("visits", report));
+}
+
+export function recordFunding(report: ActivityFunding) {
+  after(() => send("fundings", report));
+}
+
+export function recordFundingSubmission(report: ActivityFundingSubmission) {
+  after(() => send("fundings/submissions", report));
+}
+
+export function recordFundingObservation(report: ActivityFundingObservation) {
+  after(() => send("fundings/observations", report));
 }

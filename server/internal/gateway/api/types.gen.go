@@ -45,6 +45,63 @@ func (e AccountSubjectKycLevel) Valid() bool {
 	}
 }
 
+// Defines values for ActivityFundingDeployment.
+const (
+	ActivityFundingDeploymentDevelopment ActivityFundingDeployment = "development"
+	ActivityFundingDeploymentPreview     ActivityFundingDeployment = "preview"
+	ActivityFundingDeploymentProduction  ActivityFundingDeployment = "production"
+)
+
+// Valid indicates whether the value is a known member of the ActivityFundingDeployment enum.
+func (e ActivityFundingDeployment) Valid() bool {
+	switch e {
+	case ActivityFundingDeploymentDevelopment:
+		return true
+	case ActivityFundingDeploymentPreview:
+		return true
+	case ActivityFundingDeploymentProduction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivityFundingPurpose.
+const (
+	Gas        ActivityFundingPurpose = "gas"
+	Settlement ActivityFundingPurpose = "settlement"
+)
+
+// Valid indicates whether the value is a known member of the ActivityFundingPurpose enum.
+func (e ActivityFundingPurpose) Valid() bool {
+	switch e {
+	case Gas:
+		return true
+	case Settlement:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActivityFundingSourceFamily.
+const (
+	Evm ActivityFundingSourceFamily = "evm"
+	Svm ActivityFundingSourceFamily = "svm"
+)
+
+// Valid indicates whether the value is a known member of the ActivityFundingSourceFamily enum.
+func (e ActivityFundingSourceFamily) Valid() bool {
+	switch e {
+	case Evm:
+		return true
+	case Svm:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityFunnelDeployment.
 const (
 	ActivityFunnelDeploymentDevelopment ActivityFunnelDeployment = "development"
@@ -913,6 +970,74 @@ type ActivityFirstTouch struct {
 	UtmMedium    *string `json:"utm_medium,omitempty"`
 	UtmSource    *string `json:"utm_source,omitempty"`
 	UtmTerm      *string `json:"utm_term,omitempty"`
+}
+
+// ActivityFunding defines model for ActivityFunding.
+type ActivityFunding struct {
+	Adapter           string    `json:"adapter"`
+	ApprovalExpiresAt time.Time `json:"approval_expires_at"`
+
+	// Baseline The wallet's balance of the destination token when the funding was quoted, read from the destination chain.
+	Baseline   Amount                    `json:"baseline"`
+	Deployment ActivityFundingDeployment `json:"deployment"`
+	DestChain  string                    `json:"dest_chain"`
+	DestToken  string                    `json:"dest_token"`
+
+	// DestinationWallet The base58 Solana wallet the funding is sent to, the one connected when it was quoted.
+	DestinationWallet string             `json:"destination_wallet"`
+	Id                openapi_types.UUID `json:"id"`
+
+	// In Integer atoms plus an explicit scale. Never a JSON number (docs/prd/API.md section 4.1; ENGINEERING_STANDARD.md section 3).
+	In               Amount `json:"in"`
+	IntegratorFeeBps int    `json:"integrator_fee_bps"`
+
+	// MinOut Integer atoms plus an explicit scale. Never a JSON number (docs/prd/API.md section 4.1; ENGINEERING_STANDARD.md section 3).
+	MinOut Amount `json:"min_out"`
+
+	// Purpose settlement funds the asset a purchase spends; gas funds the native token its network fees are paid in.
+	Purpose       ActivityFundingPurpose `json:"purpose"`
+	QuoteWarnings []struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	} `json:"quote_warnings"`
+	QuotedAt time.Time `json:"quoted_at"`
+
+	// QuotedOut Integer atoms plus an explicit scale. Never a JSON number (docs/prd/API.md section 4.1; ENGINEERING_STANDARD.md section 3).
+	QuotedOut     Amount `json:"quoted_out"`
+	SourceAddress string `json:"source_address"`
+
+	// SourceChain Seametry's key for the chain the holder pays from, as clients/web/src/lib/chains/registry.ts names it.
+	SourceChain  string                      `json:"source_chain"`
+	SourceFamily ActivityFundingSourceFamily `json:"source_family"`
+	SourceToken  string                      `json:"source_token"`
+}
+
+// ActivityFundingDeployment defines model for ActivityFunding.Deployment.
+type ActivityFundingDeployment string
+
+// ActivityFundingPurpose settlement funds the asset a purchase spends; gas funds the native token its network fees are paid in.
+type ActivityFundingPurpose string
+
+// ActivityFundingSourceFamily defines model for ActivityFunding.SourceFamily.
+type ActivityFundingSourceFamily string
+
+// ActivityFundingObservation defines model for ActivityFundingObservation.
+type ActivityFundingObservation struct {
+	// Arrived Integer atoms plus an explicit scale. Never a JSON number (docs/prd/API.md section 4.1; ENGINEERING_STANDARD.md section 3).
+	Arrived    *Amount            `json:"arrived,omitempty"`
+	DestTxRef  *string            `json:"dest_tx_ref,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	ObservedAt time.Time          `json:"observed_at"`
+
+	// VendorStatus Delora's tracking status as it came, including any value this contract does not list.
+	VendorStatus *string `json:"vendor_status,omitempty"`
+}
+
+// ActivityFundingSubmission defines model for ActivityFundingSubmission.
+type ActivityFundingSubmission struct {
+	Id           openapi_types.UUID `json:"id"`
+	SourceTxHash string             `json:"source_tx_hash"`
+	SubmittedAt  time.Time          `json:"submitted_at"`
 }
 
 // ActivityFunnel defines model for ActivityFunnel.
@@ -1987,6 +2112,15 @@ type StreamEventsParams struct {
 
 // EvaluateFormulaJSONRequestBody defines body for EvaluateFormula for application/json ContentType.
 type EvaluateFormulaJSONRequestBody = FormulaEvaluateRequest
+
+// RecordActivityFundingJSONRequestBody defines body for RecordActivityFunding for application/json ContentType.
+type RecordActivityFundingJSONRequestBody = ActivityFunding
+
+// RecordActivityFundingObservationJSONRequestBody defines body for RecordActivityFundingObservation for application/json ContentType.
+type RecordActivityFundingObservationJSONRequestBody = ActivityFundingObservation
+
+// RecordActivityFundingSubmissionJSONRequestBody defines body for RecordActivityFundingSubmission for application/json ContentType.
+type RecordActivityFundingSubmissionJSONRequestBody = ActivityFundingSubmission
 
 // RecordActivityFunnelJSONRequestBody defines body for RecordActivityFunnel for application/json ContentType.
 type RecordActivityFunnelJSONRequestBody = ActivityFunnel

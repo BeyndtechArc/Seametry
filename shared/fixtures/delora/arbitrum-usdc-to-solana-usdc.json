@@ -1,0 +1,130 @@
+{
+  "request": "https://api.delora.build/v1/quotes?senderAddress=0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045&receiverAddress=4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d&destinationChainId=1000000001&slippage=0.005&originChainId=42161&originCurrency=0xaf88d065e77c8cC2239327C5EDb3A432268e5831&destinationCurrency=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=25000000",
+  "status": 200,
+  "capturedAt": "2026-12-10T13:33:05.793Z",
+  "body": {
+    "inputAmount": "24962500",
+    "outputAmount": "24878948",
+    "isSimulatedAmount": false,
+    "executionRoute": {
+      "originChainId": 42161,
+      "destinationChainId": 1000000001,
+      "originCurrency": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+      "destinationCurrency": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "senderAddress": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+      "receiverAddress": "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d"
+    },
+    "minOutputAmount": "24754553",
+    "estimatedTimeSec": 1,
+    "adapter": "RELAY",
+    "calldata": {
+      "to": "0x12B797D9d7947c4cb97e87178182835e31530597",
+      "value": "0x00",
+      "data": "0xa3443faa00000000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000000220c55f2b9ec76521b2989360a64575cf6a9c28c7c1f1f709016941076e3ee9e36e000000000000000000000000d8da6bf26964af9d7eed9e03e53415d37aa960450ec1245bb43ab0c1caca85080cce26fd1d80e348189156d13595376387eebdfc000000000000000000000000000000000000000000000000000000000000014000000000000000000000000000000000000000000000000000000000000001800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000af88d065e77c8cc2239327c5edb3a432268e583100000000000000000000000011f111f111f111f111f111f111f111f111f111f100000000000000000000000000000000000000000000000000000000017ce5c4000000000000000000000000000000000000000000000000000000002f3fb34100000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000552656c61790000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000007ddc51c4689cf06a3e7337fe6f3361d1e40268b30000000000000000000000007ddc51c4689cf06a3e7337fe6f3361d1e40268b3000000000000000000000000af88d065e77c8cc2239327c5edb3a432268e5831000000000000000000000000af88d065e77c8cc2239327c5edb3a432268e583100000000000000000000000000000000000000000000000000000000017d784000000000000000000000000000000000000000000000000000000000000000e000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000084cf02d48c000000000000000000000000af88d065e77c8cc2239327c5edb3a432268e58310000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000927c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "fees": {
+      "total": {
+        "amount": "83552",
+        "currencySymbol": "USDC",
+        "currencyAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+        "chainId": 42161,
+        "decimals": 6
+      },
+      "breakdown": [
+        {
+          "type": "gas",
+          "amount": "1705286721600",
+          "currencySymbol": "ETH",
+          "currencyAddress": "0x0000000000000000000000000000000000000000",
+          "chainId": 42161,
+          "decimals": 18,
+          "amountUsd": "0.002497"
+        },
+        {
+          "type": "relayer",
+          "amount": "83552",
+          "currencySymbol": "USDC",
+          "currencyAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "chainId": 42161,
+          "decimals": 6,
+          "amountUsd": "0.083543"
+        },
+        {
+          "type": "relayerGas",
+          "amount": "56062",
+          "currencySymbol": "USDC",
+          "currencyAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "chainId": 42161,
+          "decimals": 6,
+          "amountUsd": "0.056056",
+          "includedInTotal": false
+        },
+        {
+          "type": "relayerService",
+          "amount": "27490",
+          "currencySymbol": "USDC",
+          "currencyAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "chainId": 42161,
+          "decimals": 6,
+          "amountUsd": "0.027487",
+          "includedInTotal": false
+        },
+        {
+          "type": "app",
+          "amount": "0",
+          "currencySymbol": "USDC",
+          "currencyAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "chainId": 42161,
+          "decimals": 6,
+          "amountUsd": "0"
+        }
+      ],
+      "totalUsd": "0.08604"
+    },
+    "warnings": [],
+    "bridgeScan": {
+      "supported": true,
+      "provider": "RELAY",
+      "url": "https://www.relay.link/transactions",
+      "urlTemplate": "https://www.relay.link/transaction/{txHash}",
+      "requestId": "0x1796909585577c60a216fc5c2ff8494a89bece32c24b2125104e956554b9b44e",
+      "statusUrl": "/intents/status?requestId=0x1796909585577c60a216fc5c2ff8494a89bece32c24b2125104e956554b9b44e"
+    },
+    "gas": {
+      "gasPrice": "0x0173b440"
+    },
+    "approvalAddress": "0x12B797D9d7947c4cb97e87178182835e31530597",
+    "usd": {
+      "originCurrency": {
+        "chainId": 42161,
+        "token": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+        "priceUSD": "0.9998798271999999",
+        "source": "defillama",
+        "updatedAt": "2026-12-10T13:32:38.000Z",
+        "stale": false,
+        "tier": "hot",
+        "refreshing": false,
+        "validUntil": "2026-12-10T13:34:52.000Z",
+        "quality": "verified",
+        "displayUntil": "2026-12-11T13:32:38.000Z",
+        "priceStatus": "live",
+        "ageSeconds": 27
+      },
+      "destinationCurrency": {
+        "chainId": 1000000001,
+        "token": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "priceUSD": "0.9998824762677729",
+        "source": "jupiter",
+        "updatedAt": "2026-12-10T13:32:33.000Z",
+        "stale": false,
+        "tier": "hot",
+        "refreshing": false,
+        "validUntil": "2026-12-10T13:34:52.000Z",
+        "quality": "verified",
+        "displayUntil": "2026-12-11T13:32:33.000Z",
+        "priceStatus": "live",
+        "ageSeconds": 32
+      }
+    }
+  }
+}

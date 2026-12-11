@@ -111,6 +111,8 @@ func activityProblem(operation string, err error) (int, api.Problem) {
 	switch {
 	case errors.As(err, &invalid):
 		return http.StatusBadRequest, gatewayProblem(http.StatusBadRequest, "Activity report refused", operation+": "+invalid.Reason)
+	case errors.Is(err, execution.ErrUnknownFunding):
+		return http.StatusNotFound, gatewayProblem(http.StatusNotFound, "No recorded funding", operation+": no recorded funding carries this id; its quote report was lost or never sent.")
 	case errors.Is(err, execution.ErrUnknownLeg):
 		return http.StatusNotFound, gatewayProblem(http.StatusNotFound, "No recorded leg", operation+": no recorded leg carries this message digest; its quote report was lost or never sent.")
 	default:

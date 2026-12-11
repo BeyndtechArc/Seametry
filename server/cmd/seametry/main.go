@@ -162,6 +162,7 @@ func serve() error {
 		WithHall(hall, basket.HallDevnetProgramID, "devnet").
 		WithReceipts(receipt.NewLedger(pool)).
 		WithActivity(report).
+		WithFundings(report).
 		WithFeedback(alert.NewFeedback(pool, mailer)).
 		WithEmailOptIns(alert.NewOptIns(pool)).
 		WithAdmin(report, alert.NewOptIns(pool)).

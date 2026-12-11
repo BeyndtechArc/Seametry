@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import { admissions } from "@/lib/allocation/admissions";
 import { allocationOffer, purchasesUnavailable } from "@/lib/allocation/offer";
+import { fundConfig } from "@/lib/fund/config";
 import { findAllocationIndex } from "@/lib/allocation/indexes";
 import { SLIPPAGE_BPS, feeSchedule } from "@/lib/allocation/rules";
 import { formatAmount } from "@/lib/amount";
@@ -71,6 +72,7 @@ export default async function AllocationPage({ searchParams }: { searchParams: P
           offered={offered}
           refused={refusedLots}
           unavailable={unavailable}
+          fundingOffered={"config" in fundConfig()}
           initialSelected={initialSelected}
           initialAmount={amount ?? ""}
           initialWeights={initialWeights}

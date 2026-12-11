@@ -14,6 +14,7 @@ import { authClient } from "@/lib/auth-client";
 import { signInWithSolana, type SignInWallet } from "@/lib/solana-sign-in";
 import { AccountMenu, copyText, realEmail, useLinkedWallets, useSignInMethods } from "./account-menu";
 import { walletNetwork } from "@/lib/wallet-provider";
+import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
 import { NetworkBadge } from "./app/_shell/page-header";
 import { ConnectModal } from "./connect-modal";
 import styles from "./site.module.css";
@@ -106,6 +107,13 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
   // as it did when the wallet list lived inside it.
   const details = useRef<HTMLDetailsElement>(null);
   const [refresh, setRefresh] = useState(0);
+  // A funding that arrived in the Allocation's Fund wallet sheet asks for a
+  // fresh reading, so the chip shows what the wallet holds now.
+  useEffect(() => {
+    const reread = () => setRefresh((value) => value + 1);
+    window.addEventListener(BALANCES_CHANGED, reread);
+    return () => window.removeEventListener(BALANCES_CHANGED, reread);
+  }, []);
   const address = publicKey?.toBase58();
   const pathname = usePathname();
   const network = walletNetwork(pathname);

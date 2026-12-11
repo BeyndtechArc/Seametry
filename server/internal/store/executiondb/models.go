@@ -8,6 +8,40 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type ExecutionFunding struct {
+	ID                pgtype.UUID        `db:"id" json:"id"`
+	DestinationWallet string             `db:"destination_wallet" json:"destination_wallet"`
+	Purpose           string             `db:"purpose" json:"purpose"`
+	SourceFamily      string             `db:"source_family" json:"source_family"`
+	SourceChain       string             `db:"source_chain" json:"source_chain"`
+	SourceAddress     string             `db:"source_address" json:"source_address"`
+	SourceToken       string             `db:"source_token" json:"source_token"`
+	DestChain         string             `db:"dest_chain" json:"dest_chain"`
+	DestToken         string             `db:"dest_token" json:"dest_token"`
+	InAtoms           pgtype.Numeric     `db:"in_atoms" json:"in_atoms"`
+	InScale           int16              `db:"in_scale" json:"in_scale"`
+	QuotedOutAtoms    pgtype.Numeric     `db:"quoted_out_atoms" json:"quoted_out_atoms"`
+	MinOutAtoms       pgtype.Numeric     `db:"min_out_atoms" json:"min_out_atoms"`
+	OutScale          int16              `db:"out_scale" json:"out_scale"`
+	BaselineAtoms     pgtype.Numeric     `db:"baseline_atoms" json:"baseline_atoms"`
+	Adapter           string             `db:"adapter" json:"adapter"`
+	IntegratorFeeBps  int32              `db:"integrator_fee_bps" json:"integrator_fee_bps"`
+	QuoteWarnings     []byte             `db:"quote_warnings" json:"quote_warnings"`
+	ApprovalExpiresAt pgtype.Timestamptz `db:"approval_expires_at" json:"approval_expires_at"`
+	QuotedAt          pgtype.Timestamptz `db:"quoted_at" json:"quoted_at"`
+	Deployment        string             `db:"deployment" json:"deployment"`
+	SourceTxHash      pgtype.Text        `db:"source_tx_hash" json:"source_tx_hash"`
+	SubmittedAt       pgtype.Timestamptz `db:"submitted_at" json:"submitted_at"`
+	VendorStatus      pgtype.Text        `db:"vendor_status" json:"vendor_status"`
+	VendorCheckedAt   pgtype.Timestamptz `db:"vendor_checked_at" json:"vendor_checked_at"`
+	DestTxRef         pgtype.Text        `db:"dest_tx_ref" json:"dest_tx_ref"`
+	Outcome           pgtype.Text        `db:"outcome" json:"outcome"`
+	ArrivalSource     pgtype.Text        `db:"arrival_source" json:"arrival_source"`
+	ArrivedAtoms      pgtype.Numeric     `db:"arrived_atoms" json:"arrived_atoms"`
+	SettledAt         pgtype.Timestamptz `db:"settled_at" json:"settled_at"`
+	RecordedAt        pgtype.Timestamptz `db:"recorded_at" json:"recorded_at"`
+}
+
 type ExecutionFunnelEvent struct {
 	ID         int64              `db:"id" json:"id"`
 	Kind       string             `db:"kind" json:"kind"`

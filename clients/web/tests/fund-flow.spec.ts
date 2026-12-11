@@ -1,0 +1,375 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { Keypair } from "@solana/web3.js";
+import { readFileSync, readdirSync } from "node:fs";
+import { registerTestWallet } from "./test-wallet";
+
+// The Fund step's routes against Delora's captured answers in the fixture
+// (tests/terminal-api-fixture.mjs), and its dialog against a scripted EIP-1193
+// wallet. Each route test uses its own Solana wallet, so the balances the
+// fixture answers for it are its own.
+
+const FIXTURE = "http://127.0.0.1:3846";
+const SENDER = "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045";
+const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+
+type Report = { kind: string; secret: string | null; body: Record<string, unknown> };
+const reports = async (request: APIRequestContext): Promise<Report[]> => (await request.get(`${FIXTURE}/fixture/activity`)).json();
+const freshWallet = () => Keypair.generate().publicKey.toBase58();
+
+async function holds(request: APIRequestContext, owner: string, usdc: string, lamports = "0") {
+  await request.post(`${FIXTURE}/fixture/mainnet-balance`, { data: { owner, usdc, lamports } });
+}
+
+const quoteBody = (wallet: string, extra: Record<string, unknown> = {}) => ({
+  wallet, purpose: "settlement", sourceChain: "base", sourceToken: BASE_USDC, sourceAddress: SENDER, targetAtoms: "25000000", ...extra,
+});
+
+test.describe.configure({ mode: "serial" });
+
+test("a quote covers the shortfall, comes back signed, is recorded, and never carries the key", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "1000000");
+  const response = await request.post("/api/fund/quote", { data: quoteBody(wallet) });
+  expect(response.status(), await response.text()).toBe(200);
+  const text = await response.text();
+  expect(text).not.toContain("fixture-delora-key-not-real");
+  expect(text).not.toContain("api.delora.build");
+  const quote = JSON.parse(text);
+  expect(quote.approval).toMatch(/^fund1\./);
+  expect(BigInt(quote.minOut)).toBeGreaterThanOrEqual(25_000_000n);
+  expect(quote.spender).toBe("0x12B797D9d7947c4cb97e87178182835e31530597");
+  expect(quote.call.to).toBe(quote.spender);
+  expect(quote.feeBps).toBe(10);
+  // The Fees line comes from Delora's captured Base quote, scaled by the fixture
+  // with the amount: what is sent minus the expected output, in USDC.
+  const sent = BigInt(quote.amount);
+  const cost = sent - BigInt(quote.expectedOut);
+  expect(quote.cost).toEqual({ basis: "difference", atoms: cost.toString(), scale: 6, symbol: "USDC", percentHundredths: ((2n * cost * 10_000n + sent) / (2n * sent)).toString() });
+
+  const asked = (await (await request.get(`${FIXTURE}/fixture/delora-requests`)).json()) as { path: string; query: Record<string, string>; apiKey: string | null }[];
+  const mine = asked.filter((entry) => entry.path === "/delora/v1/quotes" && entry.query.receiverAddress === wallet);
+  expect(mine.length).toBeGreaterThanOrEqual(2);
+  for (const entry of mine) {
+    expect(entry.apiKey).toBe("fixture-delora-key-not-real");
+    expect(entry.query).toMatchObject({ integrator: "seametry-fixture", fee: "0.001", slippage: "0.005", destinationChainId: "1000000001" });
+  }
+  expect(mine.at(-1)!.query.amount).toBe(quote.amount);
+
+  await expect.poll(async () => (await reports(request)).filter((r) => r.kind === "fundings" && r.body.destination_wallet === wallet)).toHaveLength(1);
+  const [report] = (await reports(request)).filter((r) => r.kind === "fundings" && r.body.destination_wallet === wallet);
+  expect(report.secret).toBe("fixture-activity-secret");
+  expect(report.body).toMatchObject({
+    id: quote.fundingId, purpose: "settlement", source_family: "evm", source_chain: "base", dest_chain: "solana",
+    in: { atoms: quote.amount, scale: 6 }, min_out: { atoms: quote.minOut, scale: 6 }, baseline: { atoms: "1000000", scale: 6 },
+    adapter: "RELAY", integrator_fee_bps: 10, quote_warnings: [], deployment: "development",
+  });
+});
+
+test("a quote whose route delivers to another wallet than the connected one is refused", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "0");
+  await request.post(`${FIXTURE}/fixture/delora-misroute`, { data: { receiver: wallet } });
+  const response = await request.post("/api/fund/quote", { data: quoteBody(wallet) });
+  expect(response.status()).toBe(422);
+  expect((await response.json()).error).toContain("receiver");
+});
+
+test("a quote Delora answers with the fee-skipped warning is still offered and recorded with the warning", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "0");
+  await request.post(`${FIXTURE}/fixture/delora-fee-skipped`, { data: { receiver: wallet } });
+  const response = await request.post("/api/fund/quote", { data: quoteBody(wallet) });
+  expect(response.status(), await response.text()).toBe(200);
+  await expect.poll(async () => (await reports(request)).filter((r) => r.kind === "fundings" && r.body.destination_wallet === wallet)).toHaveLength(1);
+  const [report] = (await reports(request)).filter((r) => r.kind === "fundings" && r.body.destination_wallet === wallet);
+  expect(report.body.quote_warnings).toEqual([expect.objectContaining({ code: "INTEGRATOR_WALLET_NOT_CONFIGURED_FEE_SKIPPED" })]);
+});
+
+test("the quote route refuses what it does not offer, naming what it expected", async ({ request }) => {
+  const wallet = freshWallet();
+  const cases: [Record<string, unknown>, number, string][] = [
+    [{ wallet: "not-an-address" }, 400, "Solana address"],
+    [{ purpose: "redeem" }, 400, "purpose"],
+    [{ sourceAddress: "0x1234" }, 400, "sourceAddress"],
+    [{ targetAtoms: "0" }, 400, "targetAtoms"],
+    [{ sourceChain: "robinhood", sourceToken: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168" }, 400, "not a funding source"],
+    [{ targetAtoms: "600000000" }, 422, "cap"],
+  ];
+  await holds(request, wallet, "0");
+  for (const [change, status, words] of cases) {
+    const response = await request.post("/api/fund/quote", { data: quoteBody(wallet, change) });
+    expect(response.status(), JSON.stringify(change)).toBe(status);
+    expect((await response.json()).error, JSON.stringify(change)).toContain(words);
+  }
+});
+
+test("a sent funding is recorded once with its hash, and arrives only when the wallet's balance rose", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "1000000");
+  const quote = await (await request.post("/api/fund/quote", { data: quoteBody(wallet) })).json();
+  const txHash = "0x" + "ab".repeat(32);
+  expect((await request.post("/api/fund/submitted", { data: { approval: quote.approval, txHash } })).status()).toBe(200);
+  expect((await request.post("/api/fund/submitted", { data: { approval: quote.approval.slice(0, -2) + "xx", txHash } })).status()).toBe(403);
+  await expect.poll(async () => (await reports(request)).filter((r) => r.kind === "fundings/submissions" && r.body.id === quote.fundingId)).toHaveLength(1);
+
+  // Delora says success; the wallet shows nothing new, so it is not arrived.
+  await request.post(`${FIXTURE}/fixture/delora-tracking`, { data: { status: "success" } });
+  const early = await (await request.post("/api/fund/status", { data: { approval: quote.approval, txHash, askVendor: true } })).json();
+  expect(early).toMatchObject({ state: "arriving", vendorStatus: "success" });
+  await expect.poll(async () => (await reports(request)).filter((r) => r.kind === "fundings/observations" && r.body.id === quote.fundingId)).toHaveLength(1);
+  const [vendorOnly] = (await reports(request)).filter((r) => r.kind === "fundings/observations" && r.body.id === quote.fundingId);
+  expect(vendorOnly.body).toMatchObject({ vendor_status: "success" });
+  expect(vendorOnly.body.arrived).toBeUndefined();
+
+  await holds(request, wallet, (1_000_000n + BigInt(quote.minOut)).toString());
+  const arrived = await (await request.post("/api/fund/status", { data: { approval: quote.approval, txHash } })).json();
+  expect(arrived).toMatchObject({ state: "arrived", arrived: quote.minOut });
+  await expect.poll(async () => (await reports(request)).filter((r) => r.kind === "fundings/observations" && r.body.id === quote.fundingId && r.body.arrived)).toHaveLength(1);
+  await request.post(`${FIXTURE}/fixture/delora-tracking`, { data: { status: "bridge_pending" } });
+});
+
+test("a SOL shortfall is quoted as native SOL into the wallet", async ({ request }) => {
+  const wallet = freshWallet();
+  await holds(request, wallet, "0", "1000");
+  const response = await request.post("/api/fund/quote", { data: quoteBody(wallet, { purpose: "gas", targetAtoms: "5000000" }) });
+  expect(response.status(), await response.text()).toBe(200);
+  const quote = await response.json();
+  expect(quote.dest).toMatchObject({ symbol: "SOL", decimals: 9, wallet });
+  expect(BigInt(quote.minOut)).toBeGreaterThanOrEqual(5_000_000n);
+  expect(quote.adapter).toBe("MAYAN_SWIFT");
+});
+
+test("the built browser code names neither Delora's key variable nor its API origin", () => {
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) walk(`${dir}/${entry.name}`);
+      else if (entry.name.endsWith(".js")) files.push(`${dir}/${entry.name}`);
+    }
+  };
+  walk(".next/static");
+  expect(files.length).toBeGreaterThan(0);
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+    expect(text.includes("DELORA_API_KEY"), file).toBe(false);
+    expect(text.includes("api.delora.build"), file).toBe(false);
+  }
+});
+
+/**
+ * An EIP-6963 wallet that answers as an EVM wallet would: one account, Base
+ * after a switch, no allowance until an approval, receipts at once. Every
+ * request is kept on window.__evmRequests for the test to read.
+ */
+async function registerEvmWallet(page: Page, { declineSend = false } = {}) {
+  await page.addInitScript(({ sender, declines }) => {
+    const requests: { method: string; params?: unknown[] }[] = [];
+    (window as unknown as { __evmRequests: typeof requests }).__evmRequests = requests;
+    let chain = "0x1";
+    let allowed = 0n;
+    const provider = {
+      async request({ method, params }: { method: string; params?: unknown[] }) {
+        requests.push({ method, params });
+        switch (method) {
+          case "eth_requestAccounts": return [sender];
+          case "eth_chainId": return chain;
+          case "wallet_switchEthereumChain": chain = (params![0] as { chainId: string }).chainId; return null;
+          case "eth_call": return "0x" + allowed.toString(16).padStart(64, "0");
+          case "eth_getTransactionReceipt": return { status: "0x1" };
+          case "eth_sendTransaction": {
+            const tx = params![0] as { data: string };
+            if (tx.data.startsWith("0x095ea7b3")) { allowed = BigInt("0x" + tx.data.slice(74)); return "0x" + "11".repeat(32); }
+            if (declines) throw Object.assign(new Error("User rejected the request."), { code: 4001 });
+            return "0x" + "22".repeat(32);
+          }
+          default: throw new Error("unexpected " + method);
+        }
+      },
+    };
+    const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info: { uuid: "fixture-evm", name: "Fixture EVM", icon: "", rdns: "test.fixture" }, provider }) }));
+    window.addEventListener("eip6963:requestProvider", announce);
+  }, { sender: SENDER, declines: declineSend });
+}
+
+const fixtureQuote = {
+  fundingId: "7b1e2a3c-4d5e-4f60-8a1b-2c3d4e5f6a7b",
+  approval: "fund1.fixture.fixture",
+  expiresAt: "2099-01-01T00:00:00.000Z",
+  purpose: "settlement",
+  source: { chain: "base", name: "Base", evmChainId: 8453, explorerTx: "https://basescan.org/tx/", token: { symbol: "USDC", address: BASE_USDC, decimals: 6 }, address: SENDER },
+  dest: { symbol: "USDC", address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", decimals: 6, wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d" },
+  amount: "4040000",
+  expectedOut: "4020000",
+  minOut: "4000000",
+  adapter: "RELAY",
+  estimatedTimeSec: 30,
+  feeBps: 5,
+  // 4.040000 USDC sent minus 4.020000 expected: 0.020000 USDC, 0.495% rounded half up.
+  cost: { basis: "difference", atoms: "20000", scale: 6, symbol: "USDC", percentHundredths: "50" },
+  spender: "0x12B797D9d7947c4cb97e87178182835e31530597",
+  call: { to: "0x12B797D9d7947c4cb97e87178182835e31530597", value: "0x00", data: "0xa3443faa00" },
+  bridgeScan: "https://www.relay.link/transaction/{txHash}",
+};
+
+async function openShortfall(page: Page) {
+  await page.goto("/app/baskets/prime-seven?amount=7");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  await page.getByRole("region", { name: "Buy Prime Seven" }).getByRole("button", { name: "Buy basket" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fund the wallet or lower the amount" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test("the shortfall dialog funds from an EVM wallet, then buys again once the funds arrived", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let prepares = 0;
+  await page.route("**/api/allocation/prepare-batch", (route) => {
+    prepares += 1;
+    return route.fulfill({ status: 402, json: { error: "This wallet holds 3.000000 USDC; the Allocation requires 7.000000 USDC.", shortfall: { asset: "USDC", atoms: "4000000" } } });
+  });
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: fixtureQuote }); });
+  let submitted: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/submitted", (route) => { submitted = route.request().postDataJSON(); return route.fulfill({ json: { recorded: true } }); });
+  await page.route("**/api/fund/status", (route) => route.fulfill({ json: { state: "arrived", arrived: "4010000", balance: "7.010000" } }));
+  await page.clock.install();
+
+  const dialog = await openShortfall(page);
+  await dialog.getByRole("button", { name: "Fund from another chain" }).click();
+  await page.clock.runFor(500);
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await dialog.getByRole("button", { name: "USDC on Base" }).click();
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "4000000" });
+  await expect(dialog).toContainText("4.040000 USDC on Base");
+  await expect(dialog).toContainText("4.000000 USDC");
+  await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.020000 USDC (0.50%)");
+  await expect(dialog.locator("dt", { hasText: "Seametry funding fee" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
+  expect(submitted).toEqual({ approval: fixtureQuote.approval, txHash: "0x" + "22".repeat(32) });
+
+  const requests = await page.evaluate(() => (window as unknown as { __evmRequests: { method: string; params?: unknown[] }[] }).__evmRequests);
+  const sends = requests.filter((entry) => entry.method === "eth_sendTransaction").map((entry) => entry.params![0] as { to: string; data: string });
+  expect(requests.some((entry) => entry.method === "wallet_switchEthereumChain")).toBe(true);
+  // The approval is for exactly the amount sent, to the pinned contract; then the quoted call, unchanged.
+  expect(sends[0]).toMatchObject({ to: BASE_USDC, data: "0x095ea7b3" + "0".repeat(24) + fixtureQuote.spender.slice(2).toLowerCase() + (4_040_000n).toString(16).padStart(64, "0") });
+  expect(sends[1]).toMatchObject({ to: fixtureQuote.call.to, data: fixtureQuote.call.data });
+
+  await page.clock.runFor(16_000);
+  await expect(dialog).toContainText("4.010000 USDC arrived in your Solana wallet");
+  await expect(dialog.getByRole("link", { name: "Bridge tracker (RELAY)" })).toHaveAttribute("href", "https://www.relay.link/transaction/0x" + "22".repeat(32));
+  const before = prepares;
+  await dialog.getByRole("button", { name: "Continue to buy" }).click();
+  await expect.poll(() => prepares).toBe(before + 1);
+});
+
+test("declining the transfer in the EVM wallet says nothing was sent, and Adjust amount still works", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page, { declineSend: true });
+  await page.route("**/api/allocation/prepare-batch", (route) =>
+    route.fulfill({ status: 402, json: { error: "Add at least 0.005000000 SOL.", shortfall: { asset: "SOL", atoms: "5000000" } } }));
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => {
+    asked = route.request().postDataJSON();
+    return route.fulfill({ json: { ...fixtureQuote, purpose: "gas", dest: { ...fixtureQuote.dest, symbol: "SOL", decimals: 9 }, minOut: "5000000", expectedOut: "5100000" } });
+  });
+  await page.clock.install();
+  const dialog = await openShortfall(page);
+  await dialog.getByRole("button", { name: "Fund from another chain" }).click();
+  await expect(dialog).toContainText("At least 0.005000000 SOL is needed.");
+  await page.clock.runFor(500);
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ purpose: "gas", targetAtoms: "5000000" });
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("You declined in your wallet. Nothing was sent.");
+  await dialog.getByRole("button", { name: "Adjust amount" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Buy Prime Seven" }).getByLabel("USDC to spend")).toBeFocused();
+});
+
+test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typed USDC amount and closes once it arrived, without buying", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let prepares = 0;
+  page.on("request", (request) => { if (request.url().includes("/api/allocation/prepare")) prepares += 1; });
+  const funnelKinds: string[] = [];
+  await page.route("**/api/activity/funnel", (route) => {
+    for (const event of (route.request().postDataJSON() as { events: { kind: string }[] }).events) funnelKinds.push(event.kind);
+    return route.fulfill({ status: 204 });
+  });
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => { asked = route.request().postDataJSON(); return route.fulfill({ json: { ...fixtureQuote, minOut: "24900000", expectedOut: "24950000", amount: "25100000",
+      // 25.100000 sent minus 24.950000 expected: 0.150000 USDC, 0.5976% rounded half up.
+      cost: { basis: "difference", atoms: "150000", scale: 6, symbol: "USDC", percentHundredths: "60" } } }); });
+  await page.route("**/api/fund/submitted", (route) => route.fulfill({ json: { recorded: true } }));
+  await page.route("**/api/fund/status", (route) => route.fulfill({ json: { state: "arrived", arrived: "25000000", balance: "25.000000" } }));
+  await page.clock.install();
+
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  const sheet = page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true });
+  const fundWallet = sheet.getByRole("button", { name: "Fund wallet" });
+  await expect(fundWallet).toBeVisible();
+  await fundWallet.click();
+
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("4vJ9JU");
+  await dialog.getByLabel("Amount to arrive").fill("25");
+  await page.clock.runFor(500);
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await dialog.getByRole("button", { name: "USDC on Base" }).click();
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceAddress: SENDER, targetAtoms: "25000000" });
+  await expect(dialog).toContainText("24.900000 USDC");
+  await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.150000 USDC (0.60%)");
+  await dialog.getByRole("button", { name: "Approve and send" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
+  await page.clock.runFor(16_000);
+  await expect(dialog).toContainText("25.000000 USDC arrived in your Solana wallet");
+  await expect(dialog.getByRole("button", { name: "Continue to buy" })).toHaveCount(0);
+
+  const balanceReads = page.waitForRequest((request) => request.url().includes("/api/wallet/balances"));
+  await dialog.getByRole("button", { name: "Close Fund wallet" }).click();
+  await expect(dialog).toHaveCount(0);
+  await balanceReads;
+  expect(prepares).toBe(0);
+  expect(funnelKinds).toContain("fund_opened");
+});
+
+test("Fund wallet can top up SOL for fees, and a missing or zero amount is refused before any quote", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let quotes = 0;
+  let asked: Record<string, unknown> | undefined;
+  await page.route("**/api/fund/quote", (route) => {
+    quotes += 1;
+    asked = route.request().postDataJSON();
+    return route.fulfill({ json: { ...fixtureQuote, purpose: "gas", dest: { ...fixtureQuote.dest, symbol: "SOL", decimals: 9 }, minOut: "5000000", expectedOut: "5100000" } });
+  });
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  await page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true }).getByRole("button", { name: "Fund wallet" }).click();
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByText("Type how much USDC should arrive.")).toBeVisible();
+  expect(quotes).toBe(0);
+
+  await dialog.getByRole("button", { name: "SOL for fees" }).click();
+  await dialog.getByLabel("Amount to arrive").fill("0");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByText("The amount to arrive must be more than zero.")).toBeVisible();
+  expect(quotes).toBe(0);
+
+  await dialog.getByLabel("Amount to arrive").fill("0.005");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  expect(asked).toMatchObject({ purpose: "gas", targetAtoms: "5000000" });
+  await expect(dialog).toContainText("0.005000000 SOL");
+});
