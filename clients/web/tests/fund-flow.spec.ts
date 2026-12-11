@@ -366,9 +366,8 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
   await expect(options).toHaveText([/USDC\s*Base/, /USDT\s*Base/, /USDC\s*Ethereum/, /USDC\s*Arbitrum/, /USDC\s*Optimism/, /USDC\s*Polygon/]);
   const usdt = dialog.getByRole("option", { name: "USDT on Base" });
   // The marks are files this site serves; each must have drawn, not fallen back to its lettered tile.
-  for (const [src, mark] of [["/fund/tokens/usdt.png", usdt.locator("img").first()], ["/fund/chains/base.svg", usdt.locator("img").last()]] as const) {
-    await expect(mark).toHaveAttribute("src", src);
-    await expect.poll(() => mark.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  for (const [src, mark] of [["/fund/tokens/usdt.png", usdt.getByTestId("lot-mark")], ["/fund/chains/base.svg", usdt.locator("img:not([data-testid])")]] as const) {
+    await expect.poll(() => mark.evaluate((element) => element instanceof HTMLImageElement && element.complete && element.naturalWidth > 0 ? element.getAttribute("src") : `nothing drawn (${element.tagName.toLowerCase()} "${element.textContent}")`), { message: `${src} draws` }).toBe(src);
   }
   await expect(dialog.getByRole("option", { name: "USDC on Base" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -378,7 +377,8 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
   await dialog.getByRole("button", { name: "Pay with, USDT on Base" }).click();
   await page.keyboard.press("Escape");
   await expect(dialog.getByRole("listbox", { name: "Pay with" })).toHaveCount(0);
-  await expect(dialog).toBeVisible();
+  // Visible alone would pass while the sheet plays its exit, so read whether it is open and not closing.
+  await expect.poll(() => dialog.evaluate((sheet: HTMLDialogElement) => sheet.open && !sheet.hasAttribute("data-closing")), { message: "Escape closes the list, not the sheet" }).toBe(true);
 
   await dialog.getByLabel("Amount to arrive").fill("25");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
