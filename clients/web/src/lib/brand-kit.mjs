@@ -20,6 +20,7 @@ export const kitArchive = "seametry-brand-kit.zip";
 /** @type {KitAsset[]} */
 export const marks = [
   { id: "mark-colour", name: "Colour", use: "The first choice, on any plain ground, light or dark.", ground: "light", pngSizes: [256, 512, 1024, 2048] },
+  { id: "mark-two-green", name: "Two greens", use: "The extra colour version: the keys and discs in deep green, the bands in the brand green, the violet left out.", ground: "light", pngSizes: [256, 512, 1024, 2048] },
   { id: "mark-black", name: "Black", use: "One-colour print, engraving, embossing, and grounds the colour mark cannot sit on.", ground: "light", pngSizes: [256, 512, 1024, 2048] },
   { id: "mark-white", name: "White", use: "Reversed out of a dark ground or the dark area of an image.", ground: "dark", pngSizes: [256, 512, 1024, 2048] },
 ];
@@ -55,7 +56,8 @@ export const icons = [
 
 /** @type {KitAsset[]} */
 export const banners = [
-  { id: "banner-dark", name: "Banner, dark", use: "Cover slides, page headers and link previews, 16 by 9.", ground: "dark", pngSizes: [1920, 3840] },
+  { id: "banner-dark", name: "Banner, dark", use: "A demonstration for cover slides, page headers and link previews, 16 by 9.", ground: "dark", pngSizes: [1920, 3840] },
+  { id: "banner-measured", name: "Banner, measured", use: "The banner's proportions, for laying out a cover or a flyer of your own.", ground: "light", pngSizes: [2400] },
 ];
 
 export const allAssets = [...marks, ...lockups, ...stackedLockups, ...wordmarks, ...icons, ...banners];

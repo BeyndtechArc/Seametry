@@ -315,40 +315,129 @@ function diamondField({ x0, y0, columns, rows, pitch, radius, openness, random }
 }
 
 /**
- * The banner, after Storm's sketch and review of 11 December 2026: the house
- * lockup in the two-green mark, its name in the primary text tone and its
- * descriptor in the tertiary, as the dark header sets them, on the dark
+ * The banner, after Storm's sketch and reviews of 11 December 2026, offered
+ * as a demonstration of the identity in use rather than a fixed asset: the
+ * house lockup in the two-green mark, its name in the primary text tone and
+ * its descriptor in the tertiary, as the dark header sets them, on the dark
  * raised surface, since the touchstone itself read too dark behind the deep
  * green; a field of brand-green diamonds across the lower part that breaks up
  * as it rises; and a short strip of the same diamonds along the top edge at
  * the right. 1920 by 1080, the 16 by 9 of a cover slide and a video frame.
+ * Every proportion is a share of the frame, so the measured drawing below
+ * states the same numbers the banner is drawn from.
  */
-function bannerSvg() {
-  const [width, height] = [1920, 1080];
-  const ground = colourToken("theme.dark.surface.raised");
-  const green = colourToken("brand.green");
+const banner = {
+  width: 1920,
+  height: 1080,
+  lockupInkShare: 0.4,
+  lockupCentreShare: 0.36,
+  fieldShare: 0.37,
+  stripFromShare: 0.65,
+  stripShare: 0.17,
+  pitch: 24,
+  radius: 4,
+};
+
+function bannerLayout() {
+  const { width, height, pitch, radius } = banner;
   const parts = lockupParts(twoGreenMark, { name: colourToken("theme.dark.text.primary"), descriptor: colourToken("theme.dark.text.tertiary") });
   const box = union(parts.map((part) => part.ink));
-  const scale = (0.3 * height) / nav.markBox;
+  const scale = (banner.lockupInkShare * height) / (box.y1 - box.y0);
   const x = width / 2 - ((box.x0 + box.x1) / 2) * scale;
-  const y = 0.36 * height - ((box.y0 + box.y1) / 2) * scale;
-  const pitch = 24;
-  const radius = 4;
+  const y = banner.lockupCentreShare * height - ((box.y0 + box.y1) / 2) * scale;
   const random = seeded(20261211);
-  const fieldRows = Math.floor((0.37 * height) / pitch);
+  const fieldRows = Math.floor((banner.fieldShare * height) / pitch);
+  const fieldTop = height - fieldRows * pitch;
   const field = diamondField({
-    x0: pitch / 2, y0: height - fieldRows * pitch + pitch / 2, columns: width / pitch, rows: fieldRows, pitch, radius, random,
+    x0: pitch / 2, y0: fieldTop + pitch / 2, columns: width / pitch, rows: fieldRows, pitch, radius, random,
     openness: (row) => 0.6 * Math.max(0, 1 - row / (fieldRows - 3)),
   });
-  const strip = diamondField({
-    x0: Math.round((0.65 * width) / pitch) * pitch + pitch / 2, y0: pitch / 2, columns: Math.round((0.17 * width) / pitch), rows: 2, pitch, radius, random,
-    openness: () => 0,
-  });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"><title>Seametry</title><rect width="${width}" height="${height}" fill="${ground}"/><path fill="${green}" d="${field}${strip}"/><g transform="translate(${round(x)} ${round(y)}) scale(${fine(scale)})">${parts.map((part) => part.body).join("")}</g></svg>\n`;
+  const stripColumns = Math.round((banner.stripShare * width) / pitch);
+  const stripLeft = Math.round((banner.stripFromShare * width) / pitch) * pitch;
+  const strip = diamondField({ x0: stripLeft + pitch / 2, y0: pitch / 2, columns: stripColumns, rows: 2, pitch, radius, random, openness: () => 0 });
+  const body = `<rect width="${width}" height="${height}" fill="${colourToken("theme.dark.surface.raised")}"/><path fill="${colourToken("brand.green")}" d="${field}${strip}"/><g transform="translate(${round(x)} ${round(y)}) scale(${fine(scale)})">${parts.map((part) => part.body).join("")}</g>`;
+  return {
+    body,
+    lockup: { x0: x + box.x0 * scale, x1: x + box.x1 * scale, y0: y + box.y0 * scale, y1: y + box.y1 * scale },
+    fieldTop,
+    strip: { x0: stripLeft, x1: stripLeft + stripColumns * pitch, y1: 2 * pitch },
+  };
+}
+
+const bannerSvg = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${banner.width} ${banner.height}" width="${banner.width}" height="${banner.height}"><title>Seametry</title>${bannerLayout().body}</svg>\n`;
+
+const labelCache = new Map();
+/** A label outlined in Switzer 500, centred on (cx, cy), turned to read upwards when `upright` is false. */
+function label(text, cx, cy, upright = true) {
+  const size = 26;
+  if (!labelCache.has(text)) labelCache.set(text, setLine({ file: "Switzer-Variable.ttf", weight: 500, text, tracking: 0 }));
+  const probe = placeLine(labelCache.get(text), size, 0, 0, ink);
+  const placed = placeLine(labelCache.get(text), size, cx - (probe.ink.x0 + probe.ink.x1) / 2, cy - (probe.ink.y0 + probe.ink.y1) / 2, ink);
+  return upright ? placed.body : `<g transform="rotate(-90 ${round(cx)} ${round(cy)})">${placed.body}</g>`;
+}
+
+/** A drawn length as a whole percentage of the frame's side, read from the geometry rather than the intended share, which the pitch rounds. */
+const percentOf = (length, side) => `${Math.round((100 * length) / side)}%`;
+const pixels = (value) => `${Math.round(value)}`;
+
+/**
+ * The banner with its measurements, for a partner laying out a cover or a
+ * flyer of their own: the frame, the lockup's height and where its centre
+ * sits, the depth of the diamond field, the strip along the top, and the
+ * diamonds' size and pitch. Guides cross the banner as dashed lines; the
+ * dimensions sit outside it, so the banner itself stays readable.
+ */
+function bannerMeasuredSvg() {
+  const { width, height, pitch, radius } = banner;
+  const layout = bannerLayout();
+  const margin = { left: 150, top: 150, right: 330, bottom: 250 };
+  const [canvasWidth, canvasHeight] = [margin.left + width + margin.right, margin.top + height + margin.bottom];
+  const at = (x, y) => [margin.left + x, margin.top + y];
+  const tick = 14;
+  const line = (x0, y0, x1, y1) => `M${round(x0)} ${round(y0)}L${round(x1)} ${round(y1)}`;
+  let dimensions = "";
+  let labels = "";
+  const across = (x0, x1, y, text, below) => {
+    const [left, row] = at(x0, y);
+    const [right] = at(x1, y);
+    dimensions += line(left, row, right, row) + line(left, row - tick, left, row + tick) + line(right, row - tick, right, row + tick);
+    labels += label(text, (left + right) / 2, row + (below ? 36 : -36));
+  };
+  const down = (x, y0, y1, text, leftSide) => {
+    const [column, top] = at(x, y0);
+    const [, bottom] = at(x, y1);
+    dimensions += line(column, top, column, bottom) + line(column - tick, top, column + tick, top) + line(column - tick, bottom, column + tick, bottom);
+    labels += label(text, column + (leftSide ? -36 : 36), (top + bottom) / 2, false);
+  };
+  across(0, width, height + 70, `${width} wide`, true);
+  across(layout.strip.x0, layout.strip.x1, -60, `Strip from ${percentOf(layout.strip.x0, width)} of the width, ${percentOf(layout.strip.x1 - layout.strip.x0, width)} long, on the top edge`, false);
+  down(-70, 0, height, `${height} high`, true);
+  down(width + 60, layout.lockup.y0, layout.lockup.y1, `Lockup ${pixels(layout.lockup.y1 - layout.lockup.y0)}, ${percentOf(layout.lockup.y1 - layout.lockup.y0, height)} of the height`, false);
+  down(width + 150, 0, (layout.lockup.y0 + layout.lockup.y1) / 2, `Centre at ${percentOf((layout.lockup.y0 + layout.lockup.y1) / 2, height)}`, false);
+  down(width + 240, layout.fieldTop, height, `Field ${pixels(height - layout.fieldTop)}, ${percentOf(height - layout.fieldTop, height)}`, false);
+  const [noteX, noteY] = at(width / 2, height + 180);
+  labels += label(`Diamonds ${2 * radius} across on a ${pitch} pitch, cut away in blocks of 3 by 3. The lockup is centred across the width.`, noteX, noteY);
+  const guide = (x0, y0, x1, y1) => {
+    const [a, b] = at(x0, y0);
+    const [c, d] = at(x1, y1);
+    return line(a, b, c, d);
+  };
+  const guides = [
+    guide(0, layout.lockup.y0, width, layout.lockup.y0),
+    guide(0, layout.lockup.y1, width, layout.lockup.y1),
+    guide(0, (layout.lockup.y0 + layout.lockup.y1) / 2, width, (layout.lockup.y0 + layout.lockup.y1) / 2),
+    guide(width / 2, 0, width / 2, height),
+    guide(0, layout.fieldTop, width, layout.fieldTop),
+    guide(layout.strip.x0, 0, layout.strip.x0, layout.strip.y1 + pitch),
+    guide(layout.strip.x1, 0, layout.strip.x1, layout.strip.y1 + pitch),
+  ].join("");
+  const [bannerX, bannerY] = at(0, 0);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${canvasWidth} ${canvasHeight}" width="${canvasWidth}" height="${canvasHeight}"><title>Seametry banner, measured</title><rect width="${canvasWidth}" height="${canvasHeight}" fill="${colourToken("theme.light.surface.ground")}"/><g transform="translate(${bannerX} ${bannerY})">${layout.body}</g><path d="${guides}" fill="none" stroke="${colourToken("theme.dark.text.secondary")}" stroke-width="2" stroke-dasharray="10 8"/><path d="${dimensions}" fill="none" stroke="${ink}" stroke-width="2"/>${labels}</svg>\n`;
 }
 
 const drawings = {
   "mark-colour": () => markSvg(colourMark),
+  "mark-two-green": () => markSvg(twoGreenMark),
   "mark-black": () => markSvg(oneInkMark(ink, "cut")),
   "mark-white": () => markSvg(oneInkMark(white, "cut")),
   "lockup-black": () => lockupSvg(oneInkMark(ink, "cut"), ink),
@@ -362,6 +451,7 @@ const drawings = {
   "icon-light": () => iconSvg(colourToken("theme.light.surface.ground")),
   "icon-dark": () => iconSvg(colourToken("theme.dark.surface.ground")),
   "banner-dark": () => bannerSvg(),
+  "banner-measured": () => bannerMeasuredSvg(),
 };
 
 for (const asset of allAssets) {
@@ -407,12 +497,12 @@ const note = [
   "Full guidance, and the latest files: https://www.seametry.xyz/brand",
   "",
   "Folders",
-  "  mark      the house mark alone: colour, black, white",
+  "  mark      the house mark alone: colour, two greens, black, white",
   "  lockup    the mark beside the name and its descriptor, black and white",
   "  stacked   the mark over the name and its descriptor, black and white",
   "  wordmark  the name alone, and the name over its descriptor, black and white",
   "  icon      the colour mark on a square ground, for avatars and app tiles",
-  "  banner    the lockup in the two-green mark over a field of diamonds, 16 by 9",
+  "  banner    a demonstration: the lockup over a field of diamonds, 16 by 9, and its measurements",
   "",
   "Every file is an SVG, and a PNG with a transparent ground at the sizes in its name.",
   "Mark PNG sizes are heights, every other PNG size is a width. Icons and the banner are opaque.",

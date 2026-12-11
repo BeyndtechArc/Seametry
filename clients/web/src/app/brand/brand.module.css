@@ -151,9 +151,24 @@
   padding: var(--sm-space-8);
 }
 
+.banners {
+  display: grid;
+  gap: var(--sm-space-9);
+}
+
+/* The measured drawing is wider than 16 by 9 with its margins, so the
+   preview takes each file's own proportion instead of a fixed one. */
 .preview[data-shape="banner"] {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: auto;
   padding: 0;
+}
+
+.preview[data-shape="banner"] img {
+  height: auto;
+}
+
+.preview[data-shape="mark"] {
+  padding: var(--sm-space-6);
 }
 
 .preview[data-shape="square"] {

@@ -43,9 +43,14 @@ export default async function BrandPage() {
       </header>
 
       <section className={styles.section} aria-labelledby="brand-banner">
-        <SectionHeading index="01" title={["The banner sets the lockup over a field of diamonds,", "for covers, headers and link previews."]} />
-        <p className={styles.sizeNote} id="brand-banner">16 by 9, opaque, the mark in its two greens. PNG sizes are widths in pixels.</p>
-        {banners.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="banner" sizeUnit="wide" />)}
+        <SectionHeading index="01" title={["A banner, as a demonstration of the identity in use,", "with the measurements to make your own."]} />
+        <p className={styles.sizeNote} id="brand-banner">
+          The lockup in the two-green mark over a field of diamonds, 16 by 9 and opaque. The measured drawing states every
+          proportion the banner is drawn from. PNG sizes are widths in pixels.
+        </p>
+        <div className={styles.banners}>
+          {banners.map((asset) => <AssetSpecimen key={asset.id} asset={asset} shape="banner" sizeUnit="wide" />)}
+        </div>
       </section>
 
       <section className={styles.section} aria-labelledby="brand-mark">

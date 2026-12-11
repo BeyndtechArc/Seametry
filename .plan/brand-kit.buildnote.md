@@ -8,8 +8,10 @@ Question:    Can a partner take the Seametry mark, lockup, colours and type
              the way the house places them?
 Sections:    Hero: what is this page, and where is everything at once
              (the one Key: Download the brand kit, a zip of every file).
-             01 The banner: what goes on a cover slide or a page header?
-                It takes the content column's full width (Storm, 11
+             01 The banner: what does the identity look like in use, and
+                how do I lay out a cover or flyer of my own? A
+                demonstration banner and the same banner measured, each
+                across the content column's full width (Storm, 11
                 December 2026).
              02 The mark: which mark file do I use on my ground?
              03 The lockup: how do the mark, the name and what it is sit
@@ -60,6 +62,10 @@ Assumptions: 1. Clear space is one quarter of the mark's height on every
              line's baseline placed from the fonts' typo metrics as Chromium
              places it, so it cannot differ from the nav (Storm, 11 December
              2026, after a justified descriptor read differently from it).
+             The two-green mark (brand.deepGreen keys and discs, brand.green
+             where the colour mark is violet) is an extra colour version
+             of the mark beside the violet one, which stays (Storm, 11
+             December 2026).
              Lockups, stacked lockups and wordmarks come in black and white
              only (Storm, 11 December 2026); the mark keeps its colour
              version, and the icons stay in colour for avatars. The ITF Free Font License section 01
@@ -79,7 +85,7 @@ Assumptions: 1. Clear space is one quarter of the mark's height on every
              7. Artwork.png and the X banner are campaign images, not the
              identity, and are left out of the kit. The kit's own banner is
              drawn from Storm's sketch and review of 11 December 2026: the
-             house lockup at three tenths of the banner's height, on the
+             house lockup at two fifths of the banner's height by its ink, on the
              dark raised surface (the touchstone read too dark), with the
              mark in Storm's two greens and its outlines kept
              (brand.deepGreen for the keys and discs, brand.green for what
@@ -87,7 +93,9 @@ Assumptions: 1. Clear space is one quarter of the mark's height on every
              text.primary, the descriptor in text.tertiary, and a field of brand-green diamonds across the
              lower 37 percent that breaks into gaps as it rises, plus a two
              row strip on the top edge at the right. The gaps come from a seeded
-             generator, so every build draws the same file. Each diamond is
+             generator, so every build draws the same file. The measured
+             drawing reads every figure it states from the geometry the
+             banner is drawn with, rounded to whole pixels and percent. Each diamond is
              8px across at 1920 wide, so no green area is larger than a
              chip.
              8. The generated files are not committed: the build draws them,
