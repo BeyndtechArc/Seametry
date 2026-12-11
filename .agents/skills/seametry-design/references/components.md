@@ -258,6 +258,21 @@ A hairline, `line.rule`, 0.5px on high-density screens. The primary structural d
 **Data:** a signature or address, never truncated in what is copied.
 **Rules:** never the only place a signature appears for a request that did not settle; the Activity record keeps it. `@seametry/ui/id`.
 
+### Asset select
+**Answers:** which token, on which chain, am I choosing, and what else could I choose?
+**Anatomy:** a button showing the Asset mark (the token's Lot mark with the chain's mark as a small badge on its lower edge), the symbol over the chain's name, and an expand glyph. Pressing it opens a list below it of every option, each row the same mark, symbol and chain, the chosen one ticked. With one option it is the mark and words alone, not a button.
+**Identity:** the cornerless sheet strip of a Field, so it reads as a value to set rather than an action; the badge sits on the mark's edge as on the exchanges holders already use.
+**States:** closed; open (arrow keys move through the rows, Enter or a press chooses, Escape closes and returns focus to the button); disabled while a request it would change is running; a mark whose file fails shows its lettered tile.
+**Data:** caller-owned options, each a key, symbol, chain name, token logo and chain logo. Logos are files served by the site, never fetched from another origin.
+**Rules:** for choosing what an amount is denominated in, never for navigation. The button's accessible name is the label and the current choice ("Pay with, USDC on Base"). `@seametry/ui/asset-select`.
+
+### Transfer card
+**Answers:** on this side of a transfer, what moves, in which wallet, and how much?
+**Anatomy:** a raised plate. A top line: the side's name ("You send", "You receive") and the wallet it touches. A main line: an Asset select at the start and the amount at the end in display figures, either a bare numeric input named by its own label or the figure a quote stated. Two cards stack with a direction cell between them.
+**States:** default; amount typed; amount refused (the reason under the card); amount not yet stated (the words "Set by the quote", never a zero or a guess); disabled while quoting.
+**Data:** caller-owned side, wallet, Asset select options and amount in integer atoms with their scale.
+**Rules:** one card per side; never a third. A figure in it comes from the quote or the holder, never computed in the page. `@seametry/ui/asset-select`.
+
 ### Toast
 **Answers:** what is the request I just started doing now that I have moved on, and what do I do next?
 **Anatomy:** a slim raised plate in the bottom corner (above the phone tab bar): a compact Status mark, a one-line headline ("Buying Prime Seven") and up to two lines of progress or outcome; at the right, the one next step as a framed icon (View holdings, Buy again, Read on Solscan, labelled for assistive technology and as a tooltip) beside an icon dismiss. No button row. A finished toast carries a two-pixel countdown bar along its foot. Pressing the body opens the request's Activity record.
@@ -440,7 +455,7 @@ Amount, plan, Quote block, path, approval Key, expiry. Occludes the page behind;
 
 ### Modal sheet
 **Answers:** which focused task or summary can I inspect without losing the page that produced it?
-**Anatomy:** native dialog; quiet register label; title; caller-owned body; a close icon in its square wrapper, named by `aria-label`, never a written "Close" (Storm, 13 October 2026: an action inside a sheet or list is an icon in its wrapper unless the icon cannot carry the meaning alone); optional footer. The body uses registered atoms and molecules only.
+**Anatomy:** native dialog; quiet register label; title, with at most one Info note beside it holding what the task assumes; caller-owned body; a close icon in its square wrapper, named by `aria-label`, never a written "Close" (Storm, 13 October 2026: an action inside a sheet or list is an icon in its wrapper unless the icon cannot carry the meaning alone); optional footer. The body uses registered atoms and molecules only.
 **Identity:** a full-height registration-cut plate at the inline end on wide screens and a `radius.sheet` plate rising from the bottom on narrow screens. One top highlight rule and tonal elevation establish occlusion; there is no shadow, blur or glow.
 **States:** closed; open. Loading, empty, stale, unavailable and error belong to the caller's content and retain the sheet's measure.
 **Data:** accessible title, close label and caller-owned content. The component owns no product data.

@@ -453,43 +453,51 @@
   font-size: var(--sm-font-size-small);
 }
 
-/* The Fund step inside the shortfall dialog: a quiet way in, then the
-   source choices and the quote's terms as a plain list. */
+/* The Fund step: the two transfer cards, then the quote's terms as label
+   and value lines, as on an exchange's confirm panel. */
 .fundStep {
   display: grid;
-  gap: var(--sm-space-3);
+  gap: var(--sm-space-5);
 }
 
-.fundChoices {
+.fundHead {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: var(--sm-space-2);
 }
 
-.fundChoices [aria-pressed="true"] {
-  border-color: var(--sm-line-strong);
-}
-
-.fundQuote {
-  display: grid;
-  gap: var(--sm-space-3);
-}
-
-.fundQuote dl {
+.fundTerms {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: var(--sm-space-2) var(--sm-space-4);
+  gap: var(--sm-space-3) var(--sm-space-4);
   margin: 0;
+  padding: var(--sm-space-4) var(--sm-space-5);
+  border: 0.5px solid var(--sm-line-rule);
+  border-radius: var(--sm-radius-surface);
 }
 
-.fundQuote dt {
+.fundTerms dt {
   color: var(--sm-text-secondary);
   font-size: var(--sm-font-size-small);
 }
 
-.fundQuote dd {
-  margin: 0;
+.fundTerms dd {
+  justify-self: end;
   min-width: 0;
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.fundDoing,
+.fundProgress p {
+  margin: 0;
+  color: var(--sm-text-secondary);
+}
+
+.fundProgress {
+  display: grid;
+  gap: var(--sm-space-4);
 }
 
 .fundLinks {
@@ -500,7 +508,20 @@
   list-style: none;
 }
 
-.fundAmount {
-  display: grid;
-  gap: var(--sm-space-3);
+/* The last line: the router named at the start, the one action at the
+   end, where the order sheet keeps its Key. */
+.fundAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-4);
+}
+
+.fundPowered {
+  padding: var(--sm-space-1) var(--sm-space-3);
+  border: 0.5px solid var(--sm-line-rule);
+  border-radius: var(--sm-radius-surface);
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-micro);
 }

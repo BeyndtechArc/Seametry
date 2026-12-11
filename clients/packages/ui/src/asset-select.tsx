@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { typedFits } from "./components";
+import { Icon } from "./icons";
+import { LotMarkImage } from "./lot-mark-image";
+import styles from "./asset-select.module.css";
+
+export type AssetOption = {
+  key: string;
+  symbol: string;
+  /** The chain's name, read under the symbol. */
+  chain: string;
+  /** The token's mark, a file the site serves. */
+  logo?: string;
+  /** The chain's mark, a file the site serves, shown as a badge on the token's. */
+  chainLogo?: string;
+};
+
+/** components.md, Asset select: the token's mark with its chain's as a badge. */
+export function AssetMark({ option }: { option: AssetOption }) {
+  return (
+    <span className={styles.mark}>
+      <LotMarkImage symbol={option.symbol} src={option.logo} />
+      {option.chainLogo ? <img className={styles.badge} src={option.chainLogo} alt="" width={16} height={16} /> : null}
+    </span>
+  );
+}
+
+function AssetWords({ option }: { option: AssetOption }) {
+  return (
+    <span className={styles.words}>
+      <b>{option.symbol}</b>
+      <small>{option.chain}</small>
+    </span>
+  );
+}
+
+/**
+ * components.md, Asset select. A listbox rather than a native select,
+ * because a native option cannot carry the two marks that tell USDC on Base
+ * from USDC on Polygon at a glance.
+ */
+export function AssetSelect({ label, options, value, onChange, disabled = false }: {
+  label: string;
+  options: AssetOption[];
+  value: string;
+  onChange: (key: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const chosen = options.find((option) => option.key === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    root.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    const away = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  if (!chosen) return null;
+  if (options.length === 1) {
+    return (
+      <span className={styles.single}>
+        <AssetMark option={chosen} />
+        <AssetWords option={chosen} />
+      </span>
+    );
+  }
+
+  const choose = (key: string) => {
+    onChange(key);
+    setOpen(false);
+    button.current?.focus();
+  };
+
+  const move = (event: KeyboardEvent<HTMLUListElement>) => {
+    const rows = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]'));
+    const at = rows.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      rows[(at + step + rows.length) % rows.length]?.focus();
+    } else if (event.key === "Home" || event.key === "End") {
+      event.preventDefault();
+      rows[event.key === "Home" ? 0 : rows.length - 1]?.focus();
+    } else if (event.key === "Escape") {
+      // Without this the sheet's dialog reads the same Escape as its own and closes.
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      button.current?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div className={styles.select} ref={root}>
+      <button
+        ref={button}
+        type="button"
+        className={styles.trigger}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={`${label}, ${chosen.symbol} on ${chosen.chain}`}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
+        <AssetMark option={chosen} />
+        <AssetWords option={chosen} />
+        <Icon name="expand" className={styles.caret} aria-hidden="true" />
+      </button>
+      {open ? (
+        <ul id={listId} className={styles.list} role="listbox" aria-label={label} onKeyDown={move}>
+          {options.map((option) => (
+            <li
+              key={option.key}
+              role="option"
+              aria-selected={option.key === chosen.key}
+              aria-label={`${option.symbol} on ${option.chain}`}
+              tabIndex={-1}
+              className={styles.option}
+              onClick={() => choose(option.key)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  choose(option.key);
+                }
+              }}
+            >
+              <AssetMark option={option} />
+              <AssetWords option={option} />
+              {option.key === chosen.key ? <Icon name="check" className={styles.tick} aria-hidden="true" /> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * components.md, Transfer card: one side of a transfer. The amount is the
+ * caller's: a TransferAmount the holder types, or a figure a quote stated.
+ */
+export function TransferCard({ side, wallet, select, amount, message, messageId, invalid = false }: {
+  side: string;
+  wallet?: ReactNode;
+  select: ReactNode;
+  amount: ReactNode;
+  message?: ReactNode;
+  /** The message's id, for the TransferAmount that it describes. */
+  messageId?: string;
+  invalid?: boolean;
+}) {
+  return (
+    <section className={styles.card} aria-label={side} data-invalid={invalid || undefined}>
+      <div className={styles.top}>
+        <span>{side}</span>
+        {wallet}
+      </div>
+      <div className={styles.main}>
+        {select}
+        <div className={styles.amount}>{amount}</div>
+      </div>
+      {message ? <p className={styles.message} id={messageId}>{message}</p> : null}
+    </section>
+  );
+}
+
+/** The amount a holder types into a Transfer card, named by its own label since the card's side names the card. */
+export function TransferAmount({ label, value, onChange, placeholder, describedBy, disabled = false, invalid = false }: {
+  label: string;
+  describedBy?: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+}) {
+  return (
+    <input
+      className={styles.input}
+      aria-label={label}
+      inputMode="decimal"
+      autoComplete="off"
+      pattern="[0-9]+([.][0-9]*)?"
+      placeholder={placeholder}
+      value={value}
+      disabled={disabled}
+      aria-invalid={invalid || undefined}
+      aria-describedby={describedBy}
+      onChange={(event) => {
+        if (typedFits(event.currentTarget.value, "decimal")) onChange(event.currentTarget.value);
+      }}
+    />
+  );
+}
+
+/** Two Transfer cards with the direction cell between them: what leaves, then what arrives. */
+export function TransferCards({ send, receive }: { send: ReactNode; receive: ReactNode }) {
+  return (
+    <div className={styles.pair}>
+      {send}
+      <span className={styles.direction} aria-hidden="true"><Icon name="arrow-down" /></span>
+      {receive}
+    </div>
+  );
+}

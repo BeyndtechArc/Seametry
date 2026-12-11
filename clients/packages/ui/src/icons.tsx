@@ -1,5 +1,5 @@
 import type { SVGProps } from "react";
-import { ArrowClockwise, ArrowLeft, ArrowRight, ArrowSquareOut, ArrowUpRight, Bank, Basket, BookOpenText, CaretDown, Certificate, ChartPie, Check, CircleHalf, CircleNotch, ClockCounterClockwise, Copy, CurrencyDollar, Desktop, DownloadSimple, EnvelopeSimple, Flask, FunnelSimple, Info, Key, MagnifyingGlass, Moon, Plus, Question, SealCheck, SquaresFour, Sun, Wallet, X, XLogo } from "@phosphor-icons/react/ssr";
+import { ArrowClockwise, ArrowDown, ArrowLeft, ArrowRight, ArrowSquareOut, ArrowUpRight, Bank, Basket, BookOpenText, CaretDown, Certificate, ChartPie, Check, CircleHalf, CircleNotch, ClockCounterClockwise, Copy, CurrencyDollar, Desktop, DownloadSimple, EnvelopeSimple, Flask, FunnelSimple, Info, Key, MagnifyingGlass, Moon, Plus, Question, SealCheck, SquaresFour, Sun, Wallet, X, XLogo } from "@phosphor-icons/react/ssr";
 
 // Phosphor supplies the generic interface symbols (foundations.md section 9).
 // The ssr entry needs no React context, so the same Icon renders in server
@@ -8,6 +8,7 @@ import { ArrowClockwise, ArrowLeft, ArrowRight, ArrowSquareOut, ArrowUpRight, Ba
 const glyphs = {
   activity: ClockCounterClockwise,
   "arrow-up-right": ArrowUpRight,
+  "arrow-down": ArrowDown,
   back: ArrowLeft,
   assay: Flask,
   buy: Basket,
