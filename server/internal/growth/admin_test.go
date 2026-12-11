@@ -90,9 +90,7 @@ func TestAPersonsTimelineIsWhatNamesThemAndWhatTheirProvedWalletsDid(t *testing.
 	ctx := context.Background()
 	people := NewPeople(pool)
 	record(t, report, pool)
-	if _, err := events.Project(ctx, report, at); err != nil {
-		t.Fatal(err)
-	}
+	projectAll(t, events, report, 5)
 	if err := people.Join(ctx, identity.Subject{AccountID: "acct-1", Wallets: []string{holder}}, at); err != nil {
 		t.Fatal(err)
 	}
@@ -159,9 +157,7 @@ func TestHealthSaysWhereEachReaderLastMovedAndCountsAWeekOfEntries(t *testing.T)
 	ctx := context.Background()
 	people := NewPeople(pool)
 	record(t, report, pool)
-	if _, err := events.Project(ctx, report, at); err != nil {
-		t.Fatal(err)
-	}
+	projectAll(t, events, report, 5)
 	importFake(t, people, fakeLedger(t))
 	visits := NewVisits(pool)
 	for _, day := range []time.Time{at, at, at.AddDate(0, 0, -30)} {
