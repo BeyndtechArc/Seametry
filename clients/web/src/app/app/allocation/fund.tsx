@@ -11,12 +11,12 @@ import { formatAmount, formatBalance, quickChoices, typedAmount } from "@/lib/am
 import { CHAINS, chainLogo, FUND_SOURCES, tokenLogo } from "@/lib/chains/registry";
 import { arrivalTarget, sendAmount, type ArrivalAsset } from "@/lib/fund/arrival";
 import { formatPercentHundredths, type FundingCost } from "@/lib/fund/cost";
-import type { SourceHoldings } from "@/lib/fund/sources";
+import type { SourceHoldings, TransferCheck } from "@/lib/fund/sources";
 import { vendorCheckDue } from "@/lib/fund/state";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
 import { BALANCES_CHANGED, shownHolding, useBalances } from "@/lib/wallet/balance-reading";
-import { allowance, approve, confirmed, declined, discoverEvmWallets, nativeBalance, requestAccount, send, switchToChain, tokenBalance, walletProblem, wouldRun, type EvmWallet } from "@/lib/wallet/evm-wallet";
+import { allowance, approve, confirmed, declined, discoverEvmWallets, nativeBalance, requestAccount, send, switchToChain, tokenBalance, walletProblem, type EvmWallet } from "@/lib/wallet/evm-wallet";
 import styles from "./allocation.module.css";
 
 // The Fund step (docs/decisions/2026-12-10-fund-step-and-delora.md): cover a
@@ -312,8 +312,10 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
         }
       }
       doing = "sending";
-      const check = await wouldRun(provider, evm.address, current.call);
-      if ("refused" in check) throw new Stop(`${name} would refuse this transfer as quoted, so your wallet was not asked to sign it: ${check.refused}. No funds left your wallet.`);
+      setStage({ at: "signing", quote: current, doing: `Asking ${name} whether it would run this transfer.` });
+      // Advisory: when the check cannot be made, the wallet's own simulation still stands between the holder and a failing transfer.
+      const check = await postJson<TransferCheck>("/api/fund/preflight", { approval: current.approval, call: current.call }).catch(() => undefined);
+      if (check && "refused" in check) throw new Stop(`${name} would refuse this transfer as quoted, so your wallet was not asked to sign it: ${check.refused} (asked through ${check.source}). No funds left your wallet.`);
       setStage({ at: "signing", quote: current, doing: "Confirm the transfer in your wallet." });
       const hash = await send(provider, evm.address, current.call);
       funnel("fund_sent", { wallet, quoteId: current.fundingId });
@@ -436,14 +438,14 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
             amount={standalone && editable ? (
               <TransferAmount
                 label="Amount to send"
-                placeholder={sendSide ? "0" : "Set by the quote"}
+                placeholder={sendSide ? "0" : undefined}
                 value={sendSide ? typed : sendFigure}
                 disabled={quoting}
                 invalid={sendSide && Boolean(amountProblem)}
                 describedBy="fund-send-message"
                 onChange={(value) => typeOn("send", value)}
               />
-            ) : shown ? formatAmount(shown.amount, shown.source.token.decimals) : <small>Set by the quote</small>}
+            ) : shown ? formatAmount(shown.amount, shown.source.token.decimals) : null}
             messageId="fund-send-message"
             invalid={sendSide && Boolean(amountProblem)}
             message={sendSide ? amountProblem : undefined}
@@ -464,7 +466,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
             amount={standalone && editable ? (
               <TransferAmount
                 label="Amount to arrive"
-                placeholder={sendSide ? "Set by the quote" : asset === "SOL" ? "0.005" : "25"}
+                placeholder={sendSide ? undefined : asset === "SOL" ? "0.005" : "25"}
                 value={sendSide ? receiveFigure : typed}
                 disabled={quoting}
                 invalid={!sendSide && Boolean(amountProblem)}

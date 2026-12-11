@@ -37,6 +37,16 @@ export function hexQuantity(value: number | bigint): string {
   return "0x" + BigInt(value).toString(16);
 }
 
+/**
+ * A hex quantity in the form JSON-RPC defines: no leading zeros, zero as
+ * "0x0". Delora's calldata carries value as "0x00", which a strict wallet
+ * may refuse as an invalid parameter, so every quantity is rewritten here
+ * before it leaves for a wallet or a node.
+ */
+export function canonicalQuantity(hex: string): string {
+  return hexQuantity(uintFrom(hex));
+}
+
 /** A uint256 return value or quantity as a bigint; an empty answer reads as zero. */
 export function uintFrom(hex: string): bigint {
   if (!/^0x[0-9a-fA-F]*$/.test(hex)) throw new Error(`${hex.slice(0, 20)} is not hex.`);

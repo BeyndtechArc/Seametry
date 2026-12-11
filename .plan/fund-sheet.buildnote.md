@@ -28,12 +28,15 @@ Data:        FUND_SOURCES (lib/chains/registry.ts) for the chains and
              SOL; the quote from POST /api/fund/quote, fixed by targetAtoms
              or sourceAtoms (amount, minOut,
              expectedOut, cost, adapter, estimatedTimeSec, spender);
-             /api/fund/status while watching. Logos are vendored under
+             POST /api/fund/preflight just before signing, which asks the
+             source chain's public RPC (eth_estimateGas) whether it would
+             run the quoted call; /api/fund/status while watching. Logos are vendored under
              public/fund: chain marks from Delora's types repository
              (src/assets/icons/chains), token marks from Trust Wallet's
              assets repository, resized to 96px. No figure is shown before
-             the quote states it: the side not typed reads "Set by the
-             quote" until then.
+             the quote states it: the side not typed stays empty until
+             then (Storm, 11 December 2026: "Set by the quote" read as
+             confusing).
 States:      default: both cards, the source select and amount field, the
              Key reads the next step. loading: looking for EVM wallets (the
              Key busy, "Looking for a wallet"), quoting (Key busy, "Getting
@@ -48,11 +51,15 @@ States:      default: both cards, the source select and amount field, the
              (switching, approving, sending) and, where Seametry checked
              first, why: too little of the token, or none of the chain's
              coin for the network fee, read through the wallet on the
-             chain it signs; the blocked Callout's mark is red. Start
+             chain it signs, or the node's reason when the chain would
+             refuse the call, asked on the server because Phantom refused
+             eth_estimateGas with "Missing or invalid parameters"; a check
+             that cannot be made leaves the wallet's own simulation to
+             decide. The blocked Callout's mark is red. Start
              again clears both amounts and reads both balances again.
 Ceremony:    none.
 Names:       Fund wallet, You send, You receive, Pay with, Arrives as,
-             Amount to send, Amount to arrive, Set by the quote, Balance,
+             Amount to send, Amount to arrive, Balance,
              25%, 50%, 75%, Max, Funding stopped, Get a quote, Approve and
              send, Connect <wallet>, Connect EVM wallet, Powered by Delora,
              Sent on <chain>, Bridging, Arrived, Close Fund wallet,

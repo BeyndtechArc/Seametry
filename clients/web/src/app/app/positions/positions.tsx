@@ -280,7 +280,7 @@ export function Positions() {
       select={<AssetSelect label="USDC" options={[USDC_OPTION]} value="USDC" onChange={() => undefined} />}
       amount={side === "send" ? (
         <TransferAmount label="USDC to spend" placeholder="0" value={spend} disabled={stage === "quoting"} invalid={Boolean(spendProblem)} describedBy="purchase-amount-message" onChange={(value) => { setSpend(value); toAmount(); }} />
-      ) : <small>Set by the quote</small>}
+      ) : null}
       messageId="purchase-amount-message"
       invalid={side === "send" && Boolean(spendProblem)}
       message={side === "send" ? spendProblem ?? `At least ${formatBalance(MIN_LEG_USDC_ATOMS, USDC_SCALE)} USDC. The quote is fetched fresh from mainnet before you sign.` : undefined}
@@ -297,7 +297,7 @@ export function Positions() {
       select={<AssetSelect label={item.symbol} options={[{ key: item.mint, symbol: item.symbol, chain: CHAINS.solana.name, logo: item.logo ?? logoSrc(item.mint), chainLogo: chainLogo(CHAINS.solana.key) }]} value={item.mint} onChange={() => undefined} />}
       amount={side === "send" ? (
         <TransferAmount label={`Amount of ${item.symbol} to sell`} placeholder="0" value={amount} disabled={stage === "quoting"} invalid={Boolean(amountProblem)} describedBy="sale-amount-message" onChange={(value) => { setAmount(value); toAmount(); }} />
-      ) : <small>Set by the quote</small>}
+      ) : null}
       messageId="sale-amount-message"
       invalid={side === "send" && Boolean(amountProblem)}
       message={side === "send" ? amountProblem : undefined}

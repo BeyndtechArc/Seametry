@@ -263,7 +263,8 @@ test("holdings names the exit route without presenting it as redemption", async 
   await expect(send).toContainText("AMZNx");
   await expect(send).toContainText("Balance 0.1 AMZNx");
   await expect(receive).toContainText("Balance 2.8 USDC");
-  await expect(receive).toContainText("Set by the quote");
+  // The receiving side states nothing until the review quotes it (Storm, 11 December 2026).
+  await expect(receive).toHaveText(/^You receiveUSDCSolanaBalance 2\.8 USDC, \d\d:\d\d( [AP]M)?$/);
   await expect(sheet.getByText("A market swap into USDC. This is not issuer redemption or an Alloy Melt.")).toBeVisible();
   // Buy works in the sheet itself (Storm, 24 October 2026), it does not send the holder back to choose.
   // The direction cell between the cards switches to it, as on an exchange's swap panel (Storm, 11 December 2026).

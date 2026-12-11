@@ -1,4 +1,4 @@
-import { encodeAllowance, encodeApprove, encodeBalanceOf, hexQuantity, uintFrom } from "@/lib/fund/evm";
+import { canonicalQuantity, encodeAllowance, encodeApprove, encodeBalanceOf, hexQuantity, uintFrom } from "@/lib/fund/evm";
 
 // The EVM side of the Fund step, over the wallet's own EIP-1193 provider
 // and nothing else: no RPC of Seametry's, so the content-security policy
@@ -79,23 +79,6 @@ export async function nativeBalance(provider: Eip1193, owner: string): Promise<b
   return uintFrom((await provider.request({ method: "eth_getBalance", params: [owner, "latest"] })) as string);
 }
 
-/**
- * Asks the wallet's node whether the call would run, before the wallet is
- * asked to sign it. A node that refuses names its reason here, where a
- * wallet's own prompt often says only that something went wrong. A wallet
- * that does not offer the method (4200, -32601) is not a refusal.
- */
-export async function wouldRun(provider: Eip1193, from: string, call: { to: string; value: string; data: string }): Promise<{ ok: true } | { refused: string }> {
-  try {
-    await provider.request({ method: "eth_estimateGas", params: [{ from, to: call.to, data: call.data, value: call.value }] });
-    return { ok: true };
-  } catch (error) {
-    const code = (error as { code?: unknown })?.code;
-    if (code === 4200 || code === -32601) return { ok: true };
-    return { refused: walletProblem(error) };
-  }
-}
-
 export async function allowance(provider: Eip1193, token: string, owner: string, spender: string): Promise<bigint> {
   return uintFrom((await provider.request({ method: "eth_call", params: [{ to: token, data: encodeAllowance(owner, spender) }, "latest"] })) as string);
 }
@@ -105,7 +88,7 @@ export async function approve(provider: Eip1193, from: string, token: string, sp
 }
 
 export async function send(provider: Eip1193, from: string, call: { to: string; value: string; data: string }): Promise<string> {
-  return (await provider.request({ method: "eth_sendTransaction", params: [{ from, to: call.to, data: call.data, value: call.value }] })) as string;
+  return (await provider.request({ method: "eth_sendTransaction", params: [{ from, to: call.to, data: call.data, value: canonicalQuantity(call.value) }] })) as string;
 }
 
 /** Waits for a transaction's receipt through the wallet; true when it succeeded, false when it reverted. */
