@@ -1,6 +1,30 @@
-.admin {
+/* The Admin's pages: one header, then parts divided by rules (patterns.md,
+   composition rule 2), dense ledgers with air around them. */
+.page {
   display: grid;
   gap: var(--sm-space-10);
+  max-width: calc(var(--sm-space-13) * 9);
+}
+
+.header {
+  display: grid;
+  gap: var(--sm-space-3);
+}
+
+.header h1 {
+  margin: 0;
+  color: var(--sm-text-primary);
+  font-family: var(--sm-font-family-display);
+  font-size: var(--sm-font-size-title-l);
+  font-weight: var(--sm-font-weight-light);
+  letter-spacing: var(--sm-font-tracking-display);
+}
+
+.header p {
+  max-width: var(--sm-size-readable);
+  margin: 0;
+  color: var(--sm-text-secondary);
+  line-height: 1.6;
 }
 
 .range {
@@ -48,19 +72,19 @@
   outline-offset: var(--sm-space-1);
 }
 
-.section {
+.part {
   display: grid;
   gap: var(--sm-space-6);
 }
 
-.section > header {
+.part > header {
   display: grid;
   gap: var(--sm-space-2);
   padding-top: var(--sm-space-5);
   border-top: 0.5px solid var(--sm-line-strong);
 }
 
-.section h2 {
+.part h2 {
   margin: 0;
   color: var(--sm-text-primary);
   font-family: var(--sm-font-family-display);
@@ -68,7 +92,7 @@
   font-weight: var(--sm-font-weight-regular);
 }
 
-.section > header p,
+.part > header p,
 .absence {
   max-width: var(--sm-size-readable);
   margin: 0;
@@ -136,4 +160,25 @@
 .pages a:focus-visible {
   outline: 2px solid var(--sm-accent-provenance);
   outline-offset: var(--sm-space-1);
+}
+
+/* A link inside a ledger opens the thing the row names: touchable, so it
+   takes the touch text colour, and stays the row's own size. */
+.rowLink {
+  color: var(--sm-accent-touchText);
+}
+
+.rowLink:focus-visible {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: var(--sm-space-1);
+}
+
+/* A ledger wider than a phone scrolls inside itself, so the page never
+   moves sideways and every column stays readable. */
+@media (max-width: 860px) {
+  .ledger {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
