@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "fonts": "node scripts/fonts.mjs",
-    "prebuild": "node scripts/fonts.mjs",
+    "brand": "node scripts/brand-kit.mjs",
+    "prebuild": "node scripts/fonts.mjs && node scripts/brand-kit.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@resvg/resvg-wasm": "2.6.2",
     "@types/mdx": "2.0.14",
     "@types/node": "^20",
     "@types/pg": "^8.15.5",
@@ -41,6 +43,7 @@
     "adm-zip": "0.6.1",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "fontkit": "3.0.0",
     "typescript": "5.9.3"
   }
 }

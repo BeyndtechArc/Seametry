@@ -1,0 +1,447 @@
+/* The brand kit page (.plan/brand-kit.buildnote.md). Every preview sits on
+   a ground fixed by data-sm-theme, so a file made for the dark ground is
+   shown on the touchstone whichever mode the reader chose. */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sm-space-10);
+  margin-top: var(--sm-space-10);
+  padding: var(--sm-space-10) 0 var(--sm-space-12);
+  border-bottom: 0.5px solid var(--sm-line-strong);
+}
+
+.heroWords {
+  display: grid;
+  gap: var(--sm-space-7);
+}
+
+.heroWords h1 {
+  margin: 0;
+  color: var(--sm-text-primary);
+  font-family: var(--sm-font-family-display);
+  font-size: clamp(var(--sm-font-size-figure-l), 6vw, var(--sm-font-size-display-l));
+  font-weight: var(--sm-font-weight-light);
+  letter-spacing: var(--sm-font-tracking-display);
+  line-height: 0.95;
+}
+
+.heroWords p {
+  max-width: var(--sm-size-readable);
+  margin: 0;
+  color: var(--sm-text-secondary);
+  line-height: 1.65;
+}
+
+.heroAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-space-4) var(--sm-space-6);
+  padding-left: var(--sm-space-3);
+}
+
+.heroAction > span {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-small);
+}
+
+.heroPlates {
+  display: grid;
+  gap: var(--sm-space-3);
+}
+
+.plate {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  padding: var(--sm-space-8);
+  background: var(--sm-surface-ground);
+  border: 0.5px solid var(--sm-line-strong);
+}
+
+.plate img {
+  width: 72%;
+  min-width: 0;
+  height: auto;
+}
+
+.section {
+  margin-top: calc(var(--sm-space-13) + var(--sm-space-8));
+}
+
+.sizeNote {
+  max-width: var(--sm-size-readable);
+  margin: 0 0 var(--sm-space-6);
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-small);
+  line-height: 1.6;
+}
+
+.section > .sizeNote:last-child {
+  margin: var(--sm-space-6) 0 0;
+}
+
+.groupTitle {
+  margin: var(--sm-space-9) 0 var(--sm-space-5);
+  color: var(--sm-text-primary);
+  font-size: var(--sm-font-size-lead);
+  font-weight: var(--sm-font-weight-medium);
+}
+
+/* components.md, Asset specimen. */
+.specimens {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--sm-space-13) * 2), 1fr));
+  gap: var(--sm-space-6);
+}
+
+.specimens[data-shape="wide"] {
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--sm-space-13) * 3), 1fr));
+}
+
+/* min-width 0: an SVG's intrinsic width is its viewBox, thousands of units,
+   and as a grid item's minimum it pushed tiles over their neighbours. */
+.specimen {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: var(--sm-space-3);
+  padding-bottom: var(--sm-space-5);
+  border-bottom: 0.5px solid var(--sm-line-rule);
+}
+
+.specimen h3 {
+  margin: var(--sm-space-2) 0 0;
+  color: var(--sm-text-primary);
+  font-size: var(--sm-font-size-body);
+  font-weight: var(--sm-font-weight-medium);
+}
+
+.specimen > p {
+  margin: 0;
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-small);
+  line-height: 1.55;
+}
+
+.preview {
+  display: flex;
+  min-width: 0;
+  aspect-ratio: 4 / 3;
+  padding: var(--sm-space-9);
+  background: var(--sm-surface-ground);
+  border: 0.5px solid var(--sm-line-strong);
+}
+
+.preview img {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  object-fit: contain;
+}
+
+.preview[data-shape="wide"] {
+  aspect-ratio: 5 / 2;
+  padding: var(--sm-space-8) var(--sm-space-9);
+}
+
+.preview[data-shape="tall"] {
+  padding: var(--sm-space-8);
+}
+
+.banners {
+  display: grid;
+  gap: var(--sm-space-9);
+}
+
+/* The measured drawing is wider than 16 by 9 with its margins, so the
+   preview takes each file's own proportion instead of a fixed one. */
+.preview[data-shape="banner"] {
+  aspect-ratio: auto;
+  padding: 0;
+}
+
+.preview[data-shape="banner"] img {
+  height: auto;
+}
+
+.preview[data-shape="mark"] {
+  padding: var(--sm-space-6);
+}
+
+.preview[data-shape="square"] {
+  padding: var(--sm-space-6);
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm-space-2);
+  margin: var(--sm-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--sm-space-9);
+  padding: 0 var(--sm-space-4);
+  color: var(--sm-accent-touchText);
+  background: var(--sm-surface-sheet);
+  border-top: 0.5px solid var(--sm-line-strong);
+  border-bottom: 0.5px solid var(--sm-line-strong);
+  font-size: var(--sm-font-size-small);
+  font-weight: var(--sm-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.files a:hover {
+  color: var(--sm-text-primary);
+}
+
+.files a:focus-visible {
+  outline: 2px solid var(--sm-accent-provenance);
+  outline-offset: var(--sm-space-1);
+}
+
+/* Space and size. The dashed frame is drawn at a quarter of the lockup's
+   height, which is the mark's height, from the image's own box. */
+.spaceGrid,
+.nameGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sm-space-10);
+  align-items: start;
+}
+
+.clearSpace {
+  display: grid;
+  gap: var(--sm-space-4);
+  margin: 0;
+  padding: var(--sm-space-9);
+  background: var(--sm-surface-ground);
+  border: 0.5px solid var(--sm-line-strong);
+}
+
+.clearSpaceBox {
+  --mark: calc(var(--sm-space-12) + var(--sm-space-8));
+  justify-self: center;
+  padding: calc(var(--mark) / 4);
+  outline: 1px dashed var(--sm-text-tertiary);
+}
+
+.clearSpaceBox img {
+  display: block;
+  max-width: 100%;
+  height: var(--mark);
+  width: auto;
+}
+
+.clearSpace figcaption {
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-small);
+  line-height: 1.55;
+}
+
+.rules {
+  display: grid;
+  margin: 0;
+  border-top: 0.5px solid var(--sm-line-strong);
+}
+
+.rules div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--sm-space-5);
+  padding: var(--sm-space-4) 0;
+  border-bottom: 0.5px solid var(--sm-line-rule);
+}
+
+.rules dt {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-small);
+}
+
+.rules dd {
+  margin: 0;
+  color: var(--sm-text-primary);
+  line-height: 1.55;
+}
+
+/* components.md, Colour chip. */
+.colours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--sm-space-13) * 2), 1fr));
+  gap: var(--sm-space-6);
+  margin: 0 0 var(--sm-space-6);
+  padding: 0;
+  list-style: none;
+}
+
+.colour {
+  display: grid;
+  align-content: start;
+  gap: var(--sm-space-2);
+  padding-top: var(--sm-space-4);
+  border-top: 0.5px solid var(--sm-line-strong);
+}
+
+.chip {
+  width: var(--sm-space-9);
+  height: var(--sm-space-9);
+  margin-bottom: var(--sm-space-2);
+  outline: 0.5px solid var(--sm-line-strong);
+}
+
+.colour b {
+  color: var(--sm-text-primary);
+  font-weight: var(--sm-font-weight-medium);
+}
+
+.colour > span {
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-small);
+  line-height: 1.5;
+}
+
+.colour dl {
+  display: grid;
+  gap: var(--sm-space-1);
+  margin: var(--sm-space-2) 0 0;
+}
+
+.colour dl div {
+  display: flex;
+  gap: var(--sm-space-3);
+}
+
+.colour dt {
+  min-width: var(--sm-space-9);
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-micro);
+}
+
+.colour dd {
+  margin: 0;
+  color: var(--sm-text-primary);
+  font-family: var(--sm-font-family-digest);
+  font-size: var(--sm-font-size-small);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Type. */
+.typeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sm-space-6);
+}
+
+.typeSpecimen {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: var(--sm-space-4);
+  padding-top: var(--sm-space-4);
+  border-top: 0.5px solid var(--sm-line-strong);
+}
+
+.typeSpecimen > span {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-small);
+}
+
+.typeSpecimen p {
+  margin: 0;
+  color: var(--sm-text-primary);
+  overflow-wrap: anywhere;
+}
+
+.typeSpecimen[data-face="display"] p {
+  font-family: var(--sm-font-family-display);
+  font-size: var(--sm-font-size-figure);
+  font-weight: var(--sm-font-weight-regular);
+  letter-spacing: var(--sm-font-tracking-title);
+  line-height: 1.05;
+}
+
+.typeSpecimen[data-face="ui"] p {
+  font-family: var(--sm-font-family-ui);
+  font-size: var(--sm-font-size-title-l);
+  font-weight: var(--sm-font-weight-medium);
+  line-height: 1.15;
+}
+
+.typeSpecimen[data-face="digest"] p {
+  font-family: var(--sm-font-family-digest);
+  font-size: var(--sm-font-size-lead);
+  font-variant-ligatures: none;
+  line-height: 1.5;
+}
+
+.typeSpecimen small {
+  color: var(--sm-text-secondary);
+  font-size: var(--sm-font-size-small);
+  line-height: 1.55;
+}
+
+/* The name. */
+.lines {
+  display: grid;
+  gap: var(--sm-space-7);
+}
+
+.lines figure {
+  display: grid;
+  gap: var(--sm-space-3);
+  margin: 0;
+}
+
+.lines figcaption {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-small);
+}
+
+.lines blockquote {
+  margin: 0;
+  color: var(--sm-text-primary);
+  font-family: var(--sm-font-family-display);
+  font-size: var(--sm-font-size-title-l);
+  font-weight: var(--sm-font-weight-light);
+  letter-spacing: var(--sm-font-tracking-title);
+  line-height: 1.2;
+}
+
+/* Using the mark. */
+.use {
+  display: grid;
+  justify-items: start;
+  gap: var(--sm-space-5);
+  max-width: var(--sm-size-readable);
+}
+
+.use p {
+  margin: 0;
+  color: var(--sm-text-secondary);
+  line-height: 1.65;
+}
+
+@media (max-width: 899px) {
+  .hero,
+  .spaceGrid,
+  .nameGrid,
+  .typeGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clearSpace {
+    padding: var(--sm-space-6);
+  }
+
+  .clearSpaceBox {
+    --mark: var(--sm-space-11);
+  }
+}

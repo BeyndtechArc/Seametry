@@ -248,6 +248,13 @@ export const tokens = {
       "800": "#CED2CD",
       "900": "#E8ECE7"
     }
+  },
+  "brand": {
+    "green": "#98AD39",
+    "deepGreen": "#525E1E",
+    "violet": "#9370AC",
+    "ink": "#000000",
+    "white": "#FFFFFF"
   }
 } as const;
 export type ThemeName = keyof typeof theme;

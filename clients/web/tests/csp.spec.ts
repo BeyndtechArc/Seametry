@@ -18,6 +18,7 @@ const routes = [
   "/app/compose",
   "/app/instruments",
   "/app/instruments/XsTockMint111111111111111111111111111111111",
+  "/brand",
   "/docs",
   "/docs/how-it-works",
   "/docs/papers/the-exit",
