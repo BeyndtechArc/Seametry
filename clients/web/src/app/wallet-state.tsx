@@ -4,21 +4,30 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { ContinueAction, QuietAction } from "@seametry/ui";
+import { ContinueAction } from "@seametry/ui";
 import { Icon } from "@seametry/ui/icons";
 import { Id } from "@seametry/ui/id";
+import { List, ListRow } from "@seametry/ui/list";
 import { formatAmount, formatBalance } from "@/lib/amount";
 import { relativeEvidenceAge } from "@/lib/storm-fixture";
 import type { Balances } from "@/lib/wallet/balances";
 import { announceSessionChange, useAccountSession } from "@/lib/account-session";
 import { authClient } from "@/lib/auth-client";
 import { signInWithSolana, type SignInWallet } from "@/lib/solana-sign-in";
-import { AccountMenu, realEmail, useLinkedWallets, useSignInMethods } from "./account-menu";
+import { FUND_SOURCES } from "@/lib/chains/registry";
+import { AccountMenu, MenuAction, realEmail, useLinkedWallets, useSignInMethods } from "./account-menu";
+import { FundWalletSheet } from "./app/allocation/fund";
 import { walletNetwork } from "@/lib/wallet-provider";
 import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
 import { NetworkBadge } from "./app/_shell/page-header";
 import { ConnectModal } from "./connect-modal";
 import styles from "./site.module.css";
+
+/** "Base, Ethereum or Polygon", from the chains the Fund step funds from. */
+const fundSourceWords = (() => {
+  const names = FUND_SOURCES.map((chain) => chain.name);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0] ?? "";
+})();
 
 function middle(address: string) {
   return `${address.slice(0, 4)}…${address.slice(-4)}`;
@@ -91,9 +100,11 @@ function accountChains(adapter: object, address: string) {
  * a native disclosure, so opening it by keyboard and announcing it need no
  * script of this component's own; it holds the wallet and the account menu.
  * Neither, the same control opens the connect modal, which also signs in when
- * the account service is configured (accountConfigured).
+ * the account service is configured (accountConfigured). Where the deployment
+ * can fund (fundingOffered) and the wallet is on mainnet, the menu offers
+ * Fund wallet, the same sheet the order sheet opens.
  */
-export function WalletState({ accountConfigured = false }: { accountConfigured?: boolean }) {
+export function WalletState({ accountConfigured = false, fundingOffered = false }: { accountConfigured?: boolean; fundingOffered?: boolean }) {
   const { publicKey, connected, connecting, wallet, disconnect } = useWallet();
   const session = useAccountSession(accountConfigured);
   const signedIn = session.state === "signed-in";
@@ -103,6 +114,7 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
   const [choosing, setChoosing] = useState<false | "connect" | "link">(false);
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState<string>();
+  const [funding, setFunding] = useState(false);
   // After the modal connects a wallet, the disclosure opens on its balances,
   // as it did when the wallet list lived inside it.
   const details = useRef<HTMLDetailsElement>(null);
@@ -127,6 +139,9 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
   const email = user ? realEmail(user) : undefined;
   const accountState = !user ? "signed-out" : !connected ? "email" : email ? "wallet-email" : "wallet";
   const networkName = network === "devnet" ? "Devnet" : "Mainnet";
+  // Funding arrives on Solana mainnet only, so a devnet page or a wallet set
+  // to another network is offered none.
+  const fundTo = fundingOffered && connected && network === "mainnet" && !wrongNetwork ? address : undefined;
   // Where no account service is configured the dialog can only connect.
   const signedOutLabel = accountConfigured ? "Sign in" : "Connect";
 
@@ -155,9 +170,18 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
     setWorking(false);
   }
 
-  function switchWallet() {
+  function closeMenu() {
     if (details.current) details.current.open = false;
+  }
+
+  function switchWallet() {
+    closeMenu();
     void disconnect().finally(() => setChoosing("connect"));
+  }
+
+  function openFunding() {
+    closeMenu();
+    setFunding(true);
   }
 
   return (
@@ -194,7 +218,7 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
       </summary>
       <div className={styles.walletPanel}>
         {connected && address && wallet ? (
-          <div className={styles.account} data-testid="wallet-account">
+          <section className={styles.account} data-testid="wallet-account" aria-label="Wallet">
             <header>
               <Image className={styles.walletBrand} src={wallet.adapter.icon} width={28} height={28} alt="" unoptimized />
               <b>{wallet.adapter.name}</b>
@@ -209,18 +233,28 @@ export function WalletState({ accountConfigured = false }: { accountConfigured?:
               </div>
             ) : null}
             <Holdings reading={reading} network={network} />
-            <div className={styles.connectActions}>
-              <QuietAction onClick={switchWallet}>Switch wallet</QuietAction>
-              <QuietAction icon="wallet" onClick={() => void disconnect()}>Disconnect wallet</QuietAction>
-            </div>
-          </div>
+            <List label="Wallet actions" className={styles.menuActions}>
+              {fundTo ? (
+                <ListRow label="Fund wallet" onSelect={openFunding}>
+                  <MenuAction name="Fund wallet" detail={`Bring USDC or SOL from ${fundSourceWords}, routed by Delora.`} />
+                </ListRow>
+              ) : null}
+              <ListRow label="Switch wallet" onSelect={switchWallet}>
+                <MenuAction name="Switch wallet" detail="Disconnects this one and opens the wallet list." />
+              </ListRow>
+              <ListRow label="Disconnect wallet" onSelect={() => void disconnect()}>
+                <MenuAction name="Disconnect wallet" detail={user ? "Your account stays signed in." : "Nothing is signed or sent."} />
+              </ListRow>
+            </List>
+          </section>
         ) : null}
         {user ? (
-          <AccountMenu user={user} wallets={wallets} methods={methods} working={working} onLink={() => setChoosing("link")} onSignOut={() => void signOut()} />
+          <AccountMenu user={user} wallets={wallets} methods={methods} connectedAddress={connected ? address : undefined} working={working} onLink={() => setChoosing("link")} onSignOut={() => void signOut()} />
         ) : null}
         {problem ? <p role="alert" className={styles.authProblem}>{problem}</p> : null}
       </div>
     </details>
+    {fundTo ? <FundWalletSheet wallet={fundTo} open={funding} onClose={() => setFunding(false)} /> : null}
     <ConnectModal open={choosing !== false} link={choosing === "link"} onClose={() => setChoosing(false)} onConnected={() => { if (details.current) details.current.open = true; }} session={session} />
     </>
   );

@@ -12,7 +12,7 @@ import { appGroups, mobileRoutes, readingRoutes } from "./routes";
 import styles from "./app-shell.module.css";
 
 /** components.md, App shell: the top bar carries wide routes; the bottom tabs keep product routes within reach on phones. */
-export function AppShell({ children, accountConfigured = false }: { children: ReactNode; accountConfigured?: boolean }) {
+export function AppShell({ children, accountConfigured = false, fundingOffered = false }: { children: ReactNode; accountConfigured?: boolean; fundingOffered?: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -34,7 +34,7 @@ export function AppShell({ children, accountConfigured = false }: { children: Re
           </nav>
           <div className={styles.headerActions} data-testid="app-header-actions">
             <ActivityDock />
-            <WalletState accountConfigured={accountConfigured} />
+            <WalletState accountConfigured={accountConfigured} fundingOffered={fundingOffered} />
             <span className={styles.theme} data-testid="app-header-theme"><ThemeControl defaultTheme="dark" /></span>
           </div>
         </div>

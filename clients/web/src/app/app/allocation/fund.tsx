@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ContinueAction, QuietAction } from "@seametry/ui";
 import { Id } from "@seametry/ui/id";
 import { Field } from "@seametry/ui";
+import { ModalSheet } from "@seametry/ui/modal-sheet";
 import { formatAmount } from "@/lib/amount";
 import { FUND_SOURCES } from "@/lib/chains/registry";
 import { arrivalTarget, type ArrivalAsset } from "@/lib/fund/arrival";
@@ -11,6 +12,7 @@ import { formatPercentHundredths, type FundingCost } from "@/lib/fund/cost";
 import { vendorCheckDue } from "@/lib/fund/state";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
+import { BALANCES_CHANGED } from "@/lib/wallet/balances-changed";
 import { allowance, approve, confirmed, declined, discoverEvmWallets, requestAccount, send, switchToChain, type EvmWallet } from "@/lib/wallet/evm-wallet";
 import styles from "./allocation.module.css";
 
@@ -354,5 +356,23 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
         </div>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * The standalone Fund wallet sheet, one composition for both ways in: the
+ * order sheet's Receiving wallet and the header's wallet menu. Closing it,
+ * by its close control or after arrival, asks the header to read the
+ * wallet's balances again, so what arrived shows in the chip.
+ */
+export function FundWalletSheet({ wallet, open, onClose }: { wallet: string; open: boolean; onClose: () => void }) {
+  const close = () => {
+    onClose();
+    window.dispatchEvent(new Event(BALANCES_CHANGED));
+  };
+  return (
+    <ModalSheet open={open} onClose={close} register="Funding" title="Fund wallet" closeLabel="Close">
+      {open ? <FundStep wallet={wallet} entry={{ from: "standalone" }} onArrived={close} onClose={close} /> : null}
+    </ModalSheet>
   );
 }

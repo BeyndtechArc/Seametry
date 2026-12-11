@@ -342,6 +342,39 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   expect(funnelKinds).toContain("fund_opened");
 });
 
+test("the header's wallet menu offers Fund wallet on mainnet, opening the same sheet, and closing it reads the balances again", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await page.goto("/app/allocation");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  const actions = page.getByRole("list", { name: "Wallet actions" });
+  if (!(await actions.isVisible())) await page.locator("#app-wallet").click();
+  await expect(actions).toContainText("Bring USDC or SOL from Base, Ethereum, Arbitrum, Optimism or Polygon, routed by Delora.");
+  await actions.getByRole("button", { name: "Fund wallet" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Fund wallet" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("4vJ9JU");
+  await expect(dialog.getByLabel("Amount to arrive")).toBeVisible();
+  await expect(page.getByTestId("wallet-state")).not.toHaveAttribute("open", /.*/);
+
+  const balanceReads = page.waitForRequest((request) => request.url().includes("/api/wallet/balances"));
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await balanceReads;
+});
+
+test("a devnet page's wallet menu offers no Fund wallet, since funding arrives on mainnet only", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await page.goto("/app/compose");
+  await page.getByText("Sign in", { exact: true }).click();
+  await page.getByRole("button", { name: "Connect Test wallet" }).click();
+  const actions = page.getByRole("list", { name: "Wallet actions" });
+  if (!(await actions.isVisible())) await page.locator("#app-wallet").click();
+  await expect(actions.getByRole("button", { name: "Switch wallet" })).toBeVisible();
+  await expect(actions.getByRole("button", { name: "Fund wallet" })).toHaveCount(0);
+});
+
 test("Fund wallet can top up SOL for fees, and a missing or zero amount is refused before any quote", async ({ page }) => {
   await registerTestWallet(page, { trusted: true });
   await registerEvmWallet(page);

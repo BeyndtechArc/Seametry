@@ -144,6 +144,10 @@
   display: grid;
   gap: var(--sm-space-3);
   width: min(calc(100vw - var(--sm-space-8)), calc(var(--sm-space-13) * 3));
+  /* Signed in with a wallet the menu holds two sections and five actions,
+     taller than a laptop's window below the header, so it scrolls. */
+  max-height: calc(100dvh - var(--sm-size-target) - var(--sm-space-9));
+  overflow-y: auto;
   padding: var(--sm-space-5);
   border: 0.5px solid var(--sm-line-strong);
   border-radius: var(--sm-radius-surface);
@@ -245,9 +249,9 @@
 
 .accountMenu {
   display: grid;
-  gap: var(--sm-space-3);
-  padding-top: var(--sm-space-4);
-  border-top: 0.5px solid var(--sm-line-rule);
+  gap: var(--sm-space-4);
+  padding-top: var(--sm-space-5);
+  border-top: 0.5px solid var(--sm-line-strong);
 }
 
 .accountMenu header {
@@ -255,23 +259,76 @@
   gap: var(--sm-space-1);
 }
 
-.accountMenu header span,
-.accountMenu > p {
-  margin: 0;
+.accountMenu header b {
+  color: var(--sm-text-primary);
+  font-size: var(--sm-font-size-body);
+  font-weight: var(--sm-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.accountMenu header span {
   color: var(--sm-text-tertiary);
   font-size: var(--sm-font-size-small);
 }
 
-.accountMenu ul {
+.linkedWallets {
   display: grid;
   gap: var(--sm-space-2);
+}
+
+.linkedWallets > b {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-micro);
+  font-weight: var(--sm-font-weight-medium);
+}
+
+.linkedWallets p {
+  margin: 0;
+}
+
+.linkedWallets ul {
+  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.accountMenu li {
+.linkedWallets li {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-space-3);
+  padding: var(--sm-space-2) 0;
+  border-bottom: 0.5px solid var(--sm-line-rule);
+}
+
+/* Marks the linked wallet that is also the connected one, so the menu does
+   not read as the same address listed twice. */
+.connectedTag {
+  padding: 0 var(--sm-space-2);
+  border: 0.5px solid var(--sm-line-strong);
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-micro);
+}
+
+/* The menu's actions are List rows, one target each, so a pair of buttons
+   never wraps into orphaned icon cells in a narrow panel. */
+.menuActions .menuAction {
+  display: grid;
+  gap: var(--sm-space-1);
+  min-width: 0;
+}
+
+.menuAction b {
+  color: var(--sm-text-primary);
+  font-size: var(--sm-font-size-small);
+  font-weight: var(--sm-font-weight-medium);
+}
+
+.menuAction small {
+  color: var(--sm-text-tertiary);
+  font-size: var(--sm-font-size-micro);
+  line-height: 1.4;
 }
 
 .connectModal {
