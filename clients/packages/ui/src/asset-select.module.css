@@ -66,7 +66,7 @@
   border-bottom: 0.5px solid var(--sm-line-rule);
   border-radius: var(--sm-radius-data);
   color: var(--sm-text-primary);
-  background: var(--sm-surface-sheet);
+  background: var(--sm-surface-raised);
   font: inherit;
   cursor: pointer;
 }
@@ -171,7 +171,7 @@
   border: 0.5px solid var(--sm-line-strong);
   border-radius: var(--sm-radius-surface);
   color: var(--sm-text-secondary);
-  background: var(--sm-surface-sheet);
+  background: var(--sm-surface-raised);
 }
 
 button.direction {
@@ -204,9 +204,8 @@ button.direction:disabled {
   gap: var(--sm-space-4);
   padding: var(--sm-space-5);
   border: 0.5px solid var(--sm-line-rule);
-  border-top-color: var(--sm-line-highlight);
   border-radius: var(--sm-radius-surface);
-  background: var(--sm-surface-raised);
+  background: var(--sm-surface-sheet);
 }
 
 .card[data-invalid] {
@@ -292,7 +291,7 @@ button.direction:disabled {
   border: 0.5px solid var(--sm-line-rule);
   border-radius: var(--sm-radius-surface);
   color: var(--sm-text-secondary);
-  background: var(--sm-surface-sheet);
+  background: var(--sm-surface-raised);
   font: inherit;
   font-size: var(--sm-font-size-micro);
   cursor: pointer;

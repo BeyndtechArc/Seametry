@@ -273,12 +273,14 @@ export function TransferBalance({ shown }: { shown: BalanceShown }) {
  * Two Transfer cards with the direction cell between them: what leaves, then
  * what arrives. Given `onSwitch`, the cell is the control that swaps the two
  * sides; without it the transfer runs one way only and the cell is a mark.
+ * Without `receive` the send card stands alone, cell and all, until a quote
+ * states what arrives.
  */
-export function TransferCards({ send, receive, onSwitch, switchDisabled = false }: { send: ReactNode; receive: ReactNode; onSwitch?: () => void; switchDisabled?: boolean }) {
+export function TransferCards({ send, receive, onSwitch, switchDisabled = false }: { send: ReactNode; receive?: ReactNode; onSwitch?: () => void; switchDisabled?: boolean }) {
   return (
     <div className={styles.pair}>
       {send}
-      {onSwitch ? (
+      {receive === undefined ? null : onSwitch ? (
         <button type="button" className={styles.direction} aria-label="Switch direction" disabled={switchDisabled} onClick={onSwitch}><Icon name="switch" /></button>
       ) : (
         <span className={styles.direction} aria-hidden="true"><Icon name="arrow-down" /></span>

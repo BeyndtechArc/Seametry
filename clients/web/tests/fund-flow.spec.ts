@@ -193,8 +193,8 @@ test("the built browser code names neither Delora's key variable nor its API ori
  * after a switch, no allowance until an approval, receipts at once. Every
  * request is kept on window.__evmRequests for the test to read.
  */
-async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms = "1000000000", nativeWei = "1000000000000000" }: { declineSend?: boolean; tokenAtoms?: string; nativeWei?: string } = {}) {
-  await page.addInitScript(({ sender, declines, token, native }) => {
+async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms = "1000000000", nativeWei = "1000000000000000", shared = false }: { declineSend?: boolean; tokenAtoms?: string; nativeWei?: string; shared?: boolean } = {}) {
+  await page.addInitScript(({ sender, declines, token, native, sharing }) => {
     const requests: { method: string; params?: unknown[] }[] = [];
     (window as unknown as { __evmRequests: typeof requests }).__evmRequests = requests;
     let chain = "0x1";
@@ -204,6 +204,8 @@ async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms =
         requests.push({ method, params });
         switch (method) {
           case "eth_requestAccounts": return [sender];
+          // A wallet shares accounts without a prompt only with a site it connected to before.
+          case "eth_accounts": return sharing ? [sender] : [];
           case "eth_chainId": return chain;
           case "wallet_switchEthereumChain": chain = (params![0] as { chainId: string }).chainId; return null;
           // balanceOf answers the token balance; the only other call is allowance.
@@ -226,7 +228,7 @@ async function registerEvmWallet(page: Page, { declineSend = false, tokenAtoms =
     };
     const announce = () => window.dispatchEvent(new CustomEvent("eip6963:announceProvider", { detail: Object.freeze({ info: { uuid: "fixture-evm", name: "Fixture EVM", icon: "", rdns: "test.fixture" }, provider }) }));
     window.addEventListener("eip6963:requestProvider", announce);
-  }, { sender: SENDER, declines: declineSend, token: tokenAtoms, native: nativeWei });
+  }, { sender: SENDER, declines: declineSend, token: tokenAtoms, native: nativeWei, sharing: shared });
 }
 
 const fixtureQuote = {
@@ -358,13 +360,13 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
 
   const dialog = page.getByRole("dialog", { name: "Fund wallet" });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("4vJ9JU");
-  await dialog.getByLabel("Amount to arrive").fill("25");
+  await dialog.getByLabel("Amount to send").fill("25.1");
   await page.clock.runFor(500);
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
   await dialog.getByRole("button", { name: "Get a quote" }).click();
-  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceToken: BASE_USDC, sourceAddress: SENDER, targetAtoms: "25000000" });
+  expect(asked).toMatchObject({ wallet: "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d", purpose: "settlement", sourceChain: "base", sourceToken: BASE_USDC, sourceAddress: SENDER, sourceAtoms: "25100000" });
   await expect(dialog).toContainText("24.900000 USDC");
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("4vJ9JU");
   await expect(dialog.locator("dt", { hasText: /^Fees$/ }).locator("xpath=following-sibling::dd[1]")).toHaveText("0.150000 USDC (0.60%)");
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   await expect(dialog.getByRole("status")).toContainText("Sent. Waiting for it to arrive");
@@ -372,10 +374,20 @@ test("the order sheet's Receiving wallet opens Fund wallet, which quotes the typ
   await expect(dialog).toContainText("25.000000 USDC arrived in your Solana wallet");
   await expect(dialog.getByRole("button", { name: "Continue to buy" })).toHaveCount(0);
 
+  const funding = page.getByRole("region", { name: "Funding" });
+  await expect(funding.getByRole("status")).toHaveCount(0);
+
   const balanceReads = page.waitForRequest((request) => request.url().includes("/api/wallet/balances"));
   await dialog.getByRole("button", { name: "Close Fund wallet" }).click();
   await expect(dialog).toHaveCount(0);
   await balanceReads;
+  // Once the holder has moved on, the arrival is said once more in the corner, and pressing it reads the transfer.
+  const toast = funding.getByRole("status");
+  await expect(toast).toContainText("Funds arrived");
+  await expect(toast).toContainText("25.000000 USDC arrived in your Solana wallet from Base.");
+  const transfer = page.waitForEvent("popup");
+  await toast.getByRole("button", { name: "Funds arrived, read the transfer on Base" }).click();
+  expect((await transfer).url()).toBe(`https://basescan.org/tx/0x${"22".repeat(32)}`);
   expect(prepares).toBe(0);
   expect(funnelKinds).toContain("fund_opened");
 });
@@ -393,12 +405,16 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
 
   await expect(dialog.getByLabel("How funding works")).toBeVisible();
   await expect(dialog.getByText("Powered by Delora")).toBeVisible();
-  // The side not typed stays empty until the quote states it (Storm, 11 December 2026).
-  await expect(dialog.getByLabel("Amount to send")).not.toHaveAttribute("placeholder");
+  // What arrives is the quote's answer, so its card waits for the quote (Storm, 12 December 2026).
+  await expect(dialog.getByRole("region", { name: "You receive" })).toHaveCount(0);
   await expect(dialog.getByLabel("Amount to send")).toHaveValue("");
-  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("4vJ9JU");
   await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
-  await expect(dialog.getByRole("region", { name: "You send" })).toContainText("0xd8dA");
+  const sendCard = dialog.getByRole("region", { name: "You send" });
+  await expect(sendCard).toContainText("0xd8dA");
+  // The card is a well one tone into the raised sheet, not more of the sheet.
+  const tone = (element: Element) => getComputedStyle(element).backgroundColor;
+  expect(await sendCard.evaluate(tone)).not.toBe(await dialog.evaluate(tone));
+  expect(await sendCard.locator("code").evaluate((element) => getComputedStyle(element).fontSize)).toBe("12px");
 
   const payWith = dialog.getByRole("button", { name: "Pay with, USDC on Base" });
   await payWith.click();
@@ -420,10 +436,16 @@ test("Fund wallet reads as one transfer panel: the source chosen from marked tok
   // Visible alone would pass while the sheet plays its exit, so read whether it is open and not closing.
   await expect.poll(() => dialog.evaluate((sheet: HTMLDialogElement) => sheet.open && !sheet.hasAttribute("data-closing")), { message: "Escape closes the list, not the sheet" }).toBe(true);
 
-  await dialog.getByLabel("Amount to arrive").fill("25");
+  await dialog.getByLabel("Amount to send").fill("4.04");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
-  expect(asked).toMatchObject({ sourceChain: "base", sourceToken: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", targetAtoms: "25000000" });
+  expect(asked).toMatchObject({ sourceChain: "base", sourceToken: "0xfde4C96c8593536E31F229EA8f37b2ADa2699bb2", sourceAtoms: "4040000" });
   await expect(dialog.getByRole("button", { name: "Approve and send" })).toBeVisible();
+  const receiveCard = dialog.getByRole("region", { name: "You receive" });
+  await expect(receiveCard).toContainText("4vJ9JU");
+  await expect(receiveCard).toContainText("4.000000");
+  // Editing what is sent withdraws the answer until it is asked again.
+  await dialog.getByLabel("Amount to send").fill("5");
+  await expect(receiveCard).toHaveCount(0);
 });
 
 /** Opens Fund wallet from the order sheet with the scripted EVM wallet connected. */
@@ -437,7 +459,7 @@ async function openFundWallet(page: Page) {
   return dialog;
 }
 
-test("with 2.8 USDC and no ETH on Base: Max sends the whole balance, and the stop says the network fee is what is missing, in red, and Start again clears both amounts", async ({ page, request }) => {
+test("with 2.8 USDC and no ETH on Base: Max sends the whole balance, and the stop says the network fee is what is missing, in red, and Start again clears the amount and withdraws the answer", async ({ page, request }) => {
   const RECEIVER = "4vJ9JU1bJJE96FWSJKvHsmmFZjwQXW8UTQpLzMAnX1d";
   await request.post(`${FIXTURE}/fixture/evm-balance`, { data: { chain: "base", address: SENDER, native: "0", tokens: { [BASE_USDC]: "2800000" } } });
   await holds(request, RECEIVER, "1500000");
@@ -449,13 +471,14 @@ test("with 2.8 USDC and no ETH on Base: Max sends the whole balance, and the sto
 
   const sendCard = dialog.getByRole("region", { name: "You send" });
   await expect(sendCard).toContainText("Balance 2.8 USDC");
-  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("Balance 1.5 USDC");
   await sendCard.getByRole("button", { name: "Max" }).click();
   await expect(dialog.getByLabel("Amount to send")).toHaveValue("2.8");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   expect(asked).toMatchObject({ sourceChain: "base", sourceToken: BASE_USDC, sourceAtoms: "2800000" });
   expect(asked).not.toHaveProperty("targetAtoms");
-  await expect(dialog.getByLabel("Amount to arrive")).toHaveValue("2.72");
+  const receiveCard = dialog.getByRole("region", { name: "You receive" });
+  await expect(receiveCard).toContainText("2.720000");
+  await expect(receiveCard).toContainText("Balance 1.5 USDC");
 
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   const stop = dialog.getByRole("alert");
@@ -469,7 +492,7 @@ test("with 2.8 USDC and no ETH on Base: Max sends the whole balance, and the sto
 
   await dialog.getByRole("button", { name: "Start again" }).click();
   await expect(dialog.getByLabel("Amount to send")).toHaveValue("");
-  await expect(dialog.getByLabel("Amount to arrive")).toHaveValue("");
+  await expect(receiveCard).toHaveCount(0);
 });
 
 test("a transfer larger than what the EVM wallet holds is stopped before any approval, naming both amounts", async ({ page }) => {
@@ -477,7 +500,7 @@ test("a transfer larger than what the EVM wallet holds is stopped before any app
   await registerEvmWallet(page, { tokenAtoms: "3000000" });
   await page.route("**/api/fund/quote", (route) => route.fulfill({ json: fixtureQuote }));
   const dialog = await openFundWallet(page);
-  await dialog.getByLabel("Amount to arrive").fill("4");
+  await dialog.getByLabel("Amount to send").fill("4.04");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   await expect(dialog.getByRole("alert")).toContainText("Your wallet holds 3.000000 USDC on Base, and this transfer sends 4.040000 USDC. Lower the amount or choose another source.");
@@ -495,7 +518,7 @@ test("a transfer the chain would refuse is not offered to the wallet, the chain 
     await route.fulfill({ json: { refused: "execution reverted: ERC20: transfer amount exceeds balance", source: "mainnet.base.org" } });
   });
   const dialog = await openFundWallet(page);
-  await dialog.getByLabel("Amount to arrive").fill("4");
+  await dialog.getByLabel("Amount to send").fill("4.04");
   await dialog.getByRole("button", { name: "Get a quote" }).click();
   await dialog.getByRole("button", { name: "Approve and send" }).click();
   await expect(dialog.getByRole("alert")).toContainText("Base would refuse this transfer as quoted, so your wallet was not asked to sign it: execution reverted: ERC20: transfer amount exceeds balance (asked through mainnet.base.org). No funds left your wallet.");
@@ -538,8 +561,7 @@ test("the header's wallet menu offers Fund wallet on mainnet, opening the same s
 
   const dialog = page.getByRole("dialog", { name: "Fund wallet" });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText("4vJ9JU");
-  await expect(dialog.getByLabel("Amount to arrive")).toBeVisible();
+  await expect(dialog.getByLabel("Amount to send")).toBeVisible();
   await expect(page.getByTestId("wallet-state")).not.toHaveAttribute("open", /.*/);
 
   const balanceReads = page.waitForRequest((request) => request.url().includes("/api/wallet/balances"));
@@ -559,35 +581,50 @@ test("a devnet page's wallet menu offers no Fund wallet, since funding arrives o
   await expect(actions.getByRole("button", { name: "Fund wallet" })).toHaveCount(0);
 });
 
-test("Fund wallet can top up SOL for fees, and a missing or zero amount is refused before any quote", async ({ page }) => {
+test("Fund wallet can top up SOL for fees by choosing what arrives on the quote, and a missing or zero amount is refused before any quote", async ({ page }) => {
   await registerTestWallet(page, { trusted: true });
   await registerEvmWallet(page);
-  let quotes = 0;
-  let asked: Record<string, unknown> | undefined;
+  const asked: Record<string, unknown>[] = [];
   await page.route("**/api/fund/quote", (route) => {
-    quotes += 1;
-    asked = route.request().postDataJSON();
-    return route.fulfill({ json: { ...fixtureQuote, purpose: "gas", dest: { ...fixtureQuote.dest, symbol: "SOL", decimals: 9 }, minOut: "5000000", expectedOut: "5100000" } });
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    asked.push(body);
+    return route.fulfill({ json: body.purpose === "gas"
+      ? { ...fixtureQuote, purpose: "gas", dest: { ...fixtureQuote.dest, symbol: "SOL", decimals: 9 }, minOut: "5000000", expectedOut: "5100000" }
+      : fixtureQuote });
   });
+  const dialog = await openFundWallet(page);
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByText("Type how much USDC to send.")).toBeVisible();
+  await dialog.getByLabel("Amount to send").fill("0");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByText("The amount to send must be more than zero.")).toBeVisible();
+  expect(asked).toHaveLength(0);
+
+  await dialog.getByLabel("Amount to send").fill("4.04");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("4.000000");
+  await dialog.getByRole("button", { name: "Arrives as, USDC on Solana" }).click();
+  await dialog.getByRole("option", { name: "SOL on Solana" }).click();
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("0.005000000");
+  expect(asked.map((body) => [body.purpose, body.sourceAtoms])).toEqual([["settlement", "4040000"], ["gas", "4040000"]]);
+  await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("SOL pays network fees");
+});
+
+test("an EVM wallet already connected to this site is taken up as the sheet opens, without a prompt, so its balance and quick amounts show at once", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page, { shared: true, tokenAtoms: "2800000" });
   await page.goto("/app/allocation");
   await page.getByText("Sign in", { exact: true }).click();
   await page.getByRole("button", { name: "Connect Test wallet" }).click();
   await page.getByRole("region", { name: "Receiving wallet" }).filter({ visible: true }).getByRole("button", { name: "Fund wallet" }).click();
   const dialog = page.getByRole("dialog", { name: "Fund wallet" });
-  await dialog.getByRole("button", { name: "Connect Fixture EVM" }).click();
-  await dialog.getByRole("button", { name: "Get a quote" }).click();
-  await expect(dialog.getByText("Type how much USDC should arrive.")).toBeVisible();
-  expect(quotes).toBe(0);
-
-  await dialog.getByRole("button", { name: "Arrives as, USDC on Solana" }).click();
-  await dialog.getByRole("option", { name: "SOL on Solana" }).click();
-  await dialog.getByLabel("Amount to arrive").fill("0");
-  await dialog.getByRole("button", { name: "Get a quote" }).click();
-  await expect(dialog.getByText("The amount to arrive must be more than zero.")).toBeVisible();
-  expect(quotes).toBe(0);
-
-  await dialog.getByLabel("Amount to arrive").fill("0.005");
-  await dialog.getByRole("button", { name: "Get a quote" }).click();
-  expect(asked).toMatchObject({ purpose: "gas", targetAtoms: "5000000" });
-  await expect(dialog).toContainText("0.005000000 SOL");
+  const sendCard = dialog.getByRole("region", { name: "You send" });
+  await expect(sendCard).toContainText("0xd8dA");
+  await expect(sendCard.getByRole("button", { name: "Max" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Connect Fixture EVM" })).toHaveCount(0);
+  await sendCard.getByRole("button", { name: "50%" }).click();
+  await expect(dialog.getByLabel("Amount to send")).toHaveValue("1.4");
+  const requests = await page.evaluate(() => (window as unknown as { __evmRequests: { method: string }[] }).__evmRequests);
+  expect(requests.map((entry) => entry.method)).toContain("eth_accounts");
+  expect(requests.map((entry) => entry.method)).not.toContain("eth_requestAccounts");
 });

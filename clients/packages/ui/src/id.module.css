@@ -39,3 +39,14 @@
   width: var(--sm-space-5);
   height: var(--sm-space-5);
 }
+
+/* The hit box stays at 24px, the smallest target WCAG 2.2 allows; only the
+   figures and the glyph come down to the micro line they sit in. */
+.id[data-size="micro"] code {
+  font-size: var(--sm-font-size-micro);
+}
+
+.id[data-size="micro"] .icon svg {
+  width: var(--sm-space-4);
+  height: var(--sm-space-4);
+}

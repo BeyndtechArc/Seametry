@@ -97,7 +97,7 @@ export function AccountMenu({ user, wallets, methods, connectedAddress, onLink, 
   return (
     <section className={styles.accountMenu} data-testid="account-menu" aria-label="Account">
       <header>
-        <b>{email ?? "No email yet"}</b>
+        {email ? <b>{email}</b> : null}
         <span>Account {user.id.slice(0, 8)}</span>
         <span>{methodsSentence(methods)}</span>
       </header>
