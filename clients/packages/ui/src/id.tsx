@@ -8,9 +8,10 @@ import styles from "./id.module.css";
  * components.md, Id: a long identifier shown by its ends, copied whole with
  * one press, and read where it lives through an icon. The copy glyph turns
  * to a check for two seconds; no visible word says "copied", so the button's
- * name carries it for a screen reader.
+ * name carries it for a screen reader. The micro size sits in a line of
+ * micro text, such as a Transfer card's top line, without raising it.
  */
-export function Id({ value, label, href }: { value: string; label: string; href?: string }) {
+export function Id({ value, label, href, size = "default" }: { value: string; label: string; href?: string; size?: "default" | "micro" }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -20,7 +21,7 @@ export function Id({ value, label, href }: { value: string; label: string; href?
   const shown = value.length > 16 ? `${value.slice(0, 6)}…${value.slice(-6)}` : value;
 
   return (
-    <span className={styles.id}>
+    <span className={styles.id} data-size={size === "micro" ? "micro" : undefined}>
       <code title={value}>{shown}</code>
       <button type="button" className={styles.icon} aria-label={`${copied ? "Copied" : "Copy"} ${label}`} onClick={() => void navigator.clipboard.writeText(value).then(() => setCopied(true), () => undefined)}>
         <Icon name={copied ? "check" : "copy"} />

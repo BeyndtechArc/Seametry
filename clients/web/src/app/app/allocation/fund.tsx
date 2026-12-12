@@ -7,16 +7,17 @@ import { Callout } from "@seametry/ui/callout";
 import { Id } from "@seametry/ui/id";
 import { List, ListCell, ListRow } from "@seametry/ui/list";
 import { ModalSheet } from "@seametry/ui/modal-sheet";
-import { formatAmount, formatBalance, quickChoices, typedAmount } from "@/lib/amount";
+import { Toast, ToastRegion } from "@seametry/ui/toast";
+import { formatAmount, formatBalance, quickChoices } from "@/lib/amount";
 import { CHAINS, chainLogo, FUND_SOURCES, tokenLogo } from "@/lib/chains/registry";
-import { arrivalTarget, sendAmount, type ArrivalAsset } from "@/lib/fund/arrival";
+import { sendAmount, type ArrivalAsset } from "@/lib/fund/arrival";
 import { formatPercentHundredths, type FundingCost } from "@/lib/fund/cost";
 import type { SourceHoldings, TransferCheck } from "@/lib/fund/sources";
 import { vendorCheckDue } from "@/lib/fund/state";
 import { funnel } from "@/lib/funnel";
 import type { Shortfall } from "@/lib/refusal";
 import { BALANCES_CHANGED, shownHolding, useBalances } from "@/lib/wallet/balance-reading";
-import { allowance, approve, confirmed, declined, discoverEvmWallets, nativeBalance, requestAccount, send, switchToChain, tokenBalance, walletProblem, type EvmWallet } from "@/lib/wallet/evm-wallet";
+import { allowance, approve, confirmed, declined, discoverEvmWallets, nativeBalance, requestAccount, send, sharedAccount, switchToChain, tokenBalance, walletProblem, type EvmWallet } from "@/lib/wallet/evm-wallet";
 import styles from "./allocation.module.css";
 
 // The Fund step (docs/decisions/2026-12-10-fund-step-and-delora.md): cover a
@@ -26,8 +27,8 @@ import styles from "./allocation.module.css";
 //
 // Two ways in, one step. From the 402 shortfall dialog the target is what the
 // purchase measured as missing, and arrival offers "Continue to buy". From the
-// order sheet's "Fund wallet" there is no purchase: the holder chooses USDC or
-// SOL and types either the amount to send or the amount to arrive, and
+// order sheet's "Fund wallet" there is no purchase: the holder types the
+// amount to send, the quote answers what arrives as USDC or SOL, and
 // arrival offers to close.
 
 type FundQuote = {
@@ -139,16 +140,19 @@ async function readJson<T>(path: string): Promise<T> {
   return body as T;
 }
 
-export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string; entry: FundEntry; onArrived: () => void; onClose?: () => void }) {
+/** A funding that arrived, in the words its toast says once the holder has moved on. */
+export type Funded = { line: string; transfer: string; source: string };
+
+export function FundStep({ wallet, entry, onArrived, onClose, onFunded }: { wallet: string; entry: FundEntry; onArrived: () => void; onClose?: () => void; onFunded?: (funded: Funded) => void }) {
   const standalone = entry.from === "standalone";
   // The standalone dialog opens straight onto the step; the 402 dialog keeps
   // its own words and "Adjust amount", so the step waits behind a button.
   const [open, setOpen] = useState(standalone);
   const [asset, setAsset] = useState<ArrivalAsset>("USDC");
-  // The side the holder typed on last fixes the quote, as on an exchange's
-  // swap panel; the other side shows the quote's answer. The shortfall
-  // dialog's arrival is fixed by the purchase.
-  const [driver, setDriver] = useState<"send" | "receive">("receive");
+  // The standalone dialog is fixed by what the holder sends, read against
+  // the balance beside it; what arrives is the quote's answer, so its card
+  // waits for the quote (Storm, 12 December 2026). The shortfall dialog's
+  // arrival is fixed by the purchase.
   const [typed, setTyped] = useState("");
   const [amountProblem, setAmountProblem] = useState<string>();
   // What the current quote was fixed by, so a requote after the quote lapsed
@@ -165,10 +169,8 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
   const [readings, setReadings] = useState(0);
   const watching = useRef<{ stop: boolean }>({ stop: false });
   const arrives: ArrivalAsset = entry.from === "shortfall" ? entry.shortfall.asset : asset;
-  const purpose = arrives === "SOL" ? "gas" : "settlement";
   const destScale = arrives === "SOL" ? 9 : 6;
   const picked = sources.find((option) => option.key === source) ?? sources[0]!;
-  const sendSide = standalone && driver === "send";
 
   useEffect(() => () => { watching.current.stop = true; }, []);
 
@@ -184,20 +186,19 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
     return () => { current = false; };
   }, [address, readings]);
 
-  const start = async () => {
-    setOpen(true);
-    funnel("fund_opened", { wallet });
-    setWallets(await discoverEvmWallets());
-  };
-
   useEffect(() => {
-    // Opening the standalone dialog is opening the Fund step.
-    if (!standalone) return;
+    if (!open) return;
     funnel("fund_opened", { wallet });
-    void discoverEvmWallets().then(setWallets);
-    // The dialog mounts a fresh step each time it opens, so this runs once
-    // per opening unless the connected wallet itself changes.
-  }, [standalone, wallet]);
+    // A wallet that already shares an account with this site is taken up as
+    // found, so its balances and quick amounts show without a connect press.
+    void discoverEvmWallets().then(async (found) => {
+      setWallets(found);
+      const shared = await sharedAccount(found);
+      if (shared) setEvm((current) => current ?? shared);
+    });
+    // The standalone dialog mounts a fresh step each time it opens, so this
+    // runs once per opening unless the connected wallet itself changes.
+  }, [open, wallet]);
 
   const connect = async (choice: EvmWallet) => {
     try {
@@ -230,27 +231,28 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
 
   const ask = (): Ask | undefined => {
     if (entry.from === "shortfall") return { targetAtoms: entry.shortfall.atoms };
-    const parsed = driver === "send" ? sendAmount(typed, picked.token) : arrivalTarget(typed, asset);
+    const parsed = sendAmount(typed, picked.token);
     if ("refused" in parsed) {
       setAmountProblem(parsed.refused);
       return undefined;
     }
     setAmountProblem(undefined);
-    return driver === "send" ? { sourceAtoms: parsed.atoms } : { targetAtoms: parsed.atoms };
+    return { sourceAtoms: parsed.atoms };
   };
 
-  const fetchQuote = (fixed: Ask): Promise<FundQuote> => postJson<FundQuote>("/api/fund/quote", {
-    wallet, purpose, sourceChain: picked.chain.key, sourceToken: picked.token.address, sourceAddress: evm!.address, ...fixed,
+  const fetchQuote = (fixed: Ask, arrival: ArrivalAsset = arrives): Promise<FundQuote> => postJson<FundQuote>("/api/fund/quote", {
+    wallet, purpose: arrival === "SOL" ? "gas" : "settlement", sourceChain: picked.chain.key, sourceToken: picked.token.address, sourceAddress: evm!.address, ...fixed,
   });
 
-  const quote = async () => {
+  /** Quotes the typed amount; choosing what arrives on a stated quote asks again for the same amount. */
+  const quote = async (arrival: ArrivalAsset = arrives) => {
     if (!evm) return;
     const fixed = ask();
     if (fixed === undefined) return;
     quotedAsk.current = fixed;
     setStage({ at: "quoting" });
     try {
-      const fresh = await fetchQuote(fixed);
+      const fresh = await fetchQuote(fixed, arrival);
       setStage({ at: "quoted", quote: fresh });
       funnel("fund_quote_shown", { wallet, quoteId: fresh.fundingId });
     } catch (error) {
@@ -266,6 +268,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
       } else if (status.state === "arrived" && status.arrived) {
         setStage({ at: "arrived", quote, hash, arrived: status.arrived });
         setReadings((count) => count + 1);
+        onFunded?.({ line: `${formatAmount(status.arrived, quote.dest.decimals)} ${quote.dest.symbol} arrived in your Solana wallet from ${quote.source.name}.`, transfer: quote.source.explorerTx + hash, source: quote.source.name });
       } else {
         setStage({ at: "sent", quote, hash, state: status.state, balance: status.balance });
       }
@@ -340,7 +343,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
   if (!open) {
     return (
       <div className={styles.fundStep}>
-        <QuietAction type="button" onClick={() => void start()}>Fund from another chain</QuietAction>
+        <QuietAction type="button" onClick={() => setOpen(true)}>Fund from another chain</QuietAction>
       </div>
     );
   }
@@ -357,9 +360,7 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
     setReadings((count) => count + 1);
     reset();
   };
-  /** Typing on a side makes it the one the quote is fixed by. */
-  const typeOn = (side: "send" | "receive", value: string) => {
-    setDriver(side);
+  const typeSend = (value: string) => {
     setTyped(value);
     setAmountProblem(undefined);
     reset();
@@ -371,8 +372,11 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
     return { key, symbol: token.symbol, chain: chain.name, logo: tokenLogo(token.symbol), chainLogo: chainLogo(chain.key), amount: atoms === undefined ? undefined : formatBalance(atoms, token.decimals) };
   });
 
-  const sendFigure = shown ? typedAmount(shown.amount, shown.source.token.decimals) : "";
-  const receiveFigure = entry.from === "shortfall" ? typedAmount(entry.shortfall.atoms, destScale) : shown ? typedAmount(shown.minOut, shown.dest.decimals) : "";
+  const arrival = entry.from === "shortfall" ? formatAmount(entry.shortfall.atoms, destScale) : shown ? formatAmount(shown.minOut, shown.dest.decimals) : undefined;
+  const chooseArrival = (key: string) => {
+    setAsset(key as ArrivalAsset);
+    if (stage.at === "quoted") void quote(key as ArrivalAsset);
+  };
 
   const tracker = (quote: FundQuote, hash: string) => (
     <ul className={styles.fundLinks}>
@@ -433,56 +437,43 @@ export function FundStep({ wallet, entry, onArrived, onClose }: { wallet: string
         send={
           <TransferCard
             side="You send"
-            wallet={evm ? <Id value={evm.address} label="source wallet address" /> : <span>EVM wallet not connected</span>}
+            wallet={evm ? <Id value={evm.address} label="source wallet address" size="micro" /> : <span>EVM wallet not connected</span>}
             select={<AssetSelect label="Pay with" options={sourceOptions} value={picked.key} disabled={!editable || quoting} onChange={(key) => { setSource(key); reset(); }} />}
             amount={standalone && editable ? (
               <TransferAmount
                 label="Amount to send"
-                placeholder={sendSide ? "0" : undefined}
-                value={sendSide ? typed : sendFigure}
+                placeholder="0"
+                value={typed}
                 disabled={quoting}
-                invalid={sendSide && Boolean(amountProblem)}
+                invalid={Boolean(amountProblem)}
                 describedBy="fund-send-message"
-                onChange={(value) => typeOn("send", value)}
+                onChange={typeSend}
               />
             ) : shown ? formatAmount(shown.amount, shown.source.token.decimals) : null}
             messageId="fund-send-message"
-            invalid={sendSide && Boolean(amountProblem)}
-            message={sendSide ? amountProblem : undefined}
+            invalid={standalone && Boolean(amountProblem)}
+            message={standalone ? amountProblem : undefined}
             balance={evm ? <TransferBalance shown={sourceShown(picked.key)} /> : undefined}
             quick={standalone && editable && sourceHeld !== undefined ? (
               <QuickAmounts label={`Send part of your ${picked.token.symbol} on ${picked.chain.name}`} disabled={quoting || sourceHeld === 0n}
-                choices={quickChoices(sourceHeld, picked.token.decimals, (value) => typeOn("send", value))} />
+                choices={quickChoices(sourceHeld, picked.token.decimals, typeSend)} />
             ) : undefined}
           />
         }
-        receive={
+        receive={arrival === undefined ? undefined : (
           <TransferCard
             side="You receive"
-            wallet={<Id value={wallet} label="wallet address" />}
+            wallet={<Id value={wallet} label="wallet address" size="micro" />}
             select={standalone
-              ? <AssetSelect label="Arrives as" options={arrivalOptions} value={asset} disabled={!editable || quoting} onChange={(key) => { setAsset(key as ArrivalAsset); setAmountProblem(undefined); reset(); }} />
+              ? <AssetSelect label="Arrives as" options={arrivalOptions} value={asset} disabled={stage.at !== "quoted"} onChange={chooseArrival} />
               : <AssetSelect label="Arrives as" options={arrivalOptions.filter((option) => option.key === arrives)} value={arrives} onChange={() => undefined} />}
-            amount={standalone && editable ? (
-              <TransferAmount
-                label="Amount to arrive"
-                placeholder={sendSide ? undefined : asset === "SOL" ? "0.005" : "25"}
-                value={sendSide ? receiveFigure : typed}
-                disabled={quoting}
-                invalid={!sendSide && Boolean(amountProblem)}
-                describedBy="fund-amount-message"
-                onChange={(value) => typeOn("receive", value)}
-              />
-            ) : receiveFigure ? formatAmount(entry.from === "shortfall" ? entry.shortfall.atoms : shown!.minOut, destScale) : null}
-            messageId="fund-amount-message"
-            invalid={!sendSide && Boolean(amountProblem)}
-            message={!sendSide && amountProblem ? amountProblem
-              : arrives === "SOL" ? "SOL pays network fees and account rent for this wallet's purchases."
-                : sendSide ? "At least this much USDC arrives, after every fee."
-                  : "The quote is sized so at least this much USDC arrives."}
+            amount={arrival}
+            message={arrives === "SOL" ? "SOL pays network fees and account rent for this wallet's purchases."
+              : standalone ? "At least this much USDC arrives, after every fee."
+                : "The quote is sized so at least this much USDC arrives."}
             balance={<TransferBalance shown={shownHolding(landing, arrives)} />}
           />
-        }
+        )}
       />
       {!evm && wallets?.length === 0 ? <p>No EVM wallet was found in this browser. Send {arrives} to this wallet&apos;s address from an exchange or another wallet instead.</p> : null}
       {!evm && picking && wallets ? (
@@ -540,13 +531,33 @@ function FundNote() {
  * wallet's balances again, so what arrived shows in the chip.
  */
 export function FundWalletSheet({ wallet, open, onClose }: { wallet: string; open: boolean; onClose: () => void }) {
+  const [funded, setFunded] = useState<Funded>();
   const close = () => {
     onClose();
     window.dispatchEvent(new Event(BALANCES_CHANGED));
   };
   return (
-    <ModalSheet open={open} onClose={close} register="Funding" title="Fund wallet" aside={<FundNote />} closeLabel="Close">
-      {open ? <FundStep wallet={wallet} entry={{ from: "standalone" }} onArrived={close} onClose={close} /> : null}
-    </ModalSheet>
+    <>
+      <ModalSheet open={open} onClose={close} register="Funding" title="Fund wallet" aside={<FundNote />} closeLabel="Close">
+        {open ? <FundStep wallet={wallet} entry={{ from: "standalone" }} onArrived={close} onClose={close} onFunded={setFunded} /> : null}
+      </ModalSheet>
+      {/* The open sheet is a modal dialog that covers and inerts the page,
+          so the toast waits for the holder to move on; the sheet already
+          shows the arrival while it is open. */}
+      <ToastRegion label="Funding">
+        {funded && !open ? (
+          <Toast
+            state="done"
+            title="Funds arrived"
+            line={funded.line}
+            countdown
+            onOpen={() => window.open(funded.transfer, "_blank", "noopener,noreferrer")}
+            openLabel={`Funds arrived, read the transfer on ${funded.source}`}
+            onDismiss={() => setFunded(undefined)}
+            dismissLabel="Dismiss Funds arrived"
+          />
+        ) : null}
+      </ToastRegion>
+    </>
   );
 }

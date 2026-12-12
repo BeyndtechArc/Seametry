@@ -57,6 +57,19 @@ export async function requestAccount(provider: Eip1193): Promise<string> {
   return accounts[0];
 }
 
+/**
+ * The first wallet that already shares an account with this site, asked by
+ * eth_accounts, which opens no prompt. A wallet that refuses the question
+ * is passed over, since the holder can still connect it by hand.
+ */
+export async function sharedAccount(wallets: EvmWallet[]): Promise<{ wallet: EvmWallet; address: string } | undefined> {
+  for (const wallet of wallets) {
+    const accounts = (await wallet.provider.request({ method: "eth_accounts" }).catch(() => [])) as string[];
+    if (accounts?.[0]) return { wallet, address: accounts[0] };
+  }
+  return undefined;
+}
+
 /** Asks the wallet to switch to chainId, and confirms it did; refuses to continue on any other chain. */
 export async function switchToChain(provider: Eip1193, chainId: number, name: string): Promise<void> {
   const current = Number(uintFrom((await provider.request({ method: "eth_chainId" })) as string));

@@ -59,7 +59,7 @@ test("signed out with no wallet, the chip reads Sign in and opens the modal", as
   await expect(page.getByRole("dialog", { name: "Sign in to Seametry" })).toBeVisible();
 });
 
-test("a wallet-only account: short address, no email yet, its short id, and copy", async ({ page, context }) => {
+test("a wallet-only account: short address, no email line, its short id, and copy", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signedIn(page, walletOnly);
   await registerTestWallet(page, { trusted: true });
@@ -70,7 +70,8 @@ test("a wallet-only account: short address, no email yet, its short id, and copy
   await expect(chip(page).getByTestId("account-initial")).toHaveCount(0);
   await shot(page, "chip-wallet-only");
   await chip(page).click();
-  await expect(menu(page)).toContainText("No email yet");
+  // An account without an email says nothing in its place (Storm, 12 December 2026).
+  await expect(menu(page).locator("header b")).toHaveCount(0);
   await expect(menu(page)).toContainText("Account account-");
   await expect(menu(page)).toContainText("Signed in with a wallet");
   const linkedRow = menu(page).getByRole("listitem").filter({ has: page.locator(`code[title="${address}"]`) });
