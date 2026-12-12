@@ -325,6 +325,28 @@ function evmRpc(chain, request, response) {
   });
 }
 
+// BASE_RPC_URL as /base-rpc: Base mainnet for the Base stocks page. Every
+// B20 call answers a plain stock (nothing paused, no cap, multiplier 1,
+// policy 5) unless a test registered an override for that token; a token
+// registered as failing answers its calls with a node error.
+const b20Overrides = new Map();
+const B20_DEFAULTS = { name: "Fixture Stock", decimals: 8, totalSupply: "100000000000", supplyCap: ((1n << 128n) - 1n).toString(), uiMultiplier: "1000000000000000000", newUIMultiplier: "1000000000000000000", effectiveAt: "0", paused: [], policy: "5" };
+const B20_SELECTORS = { "0x06fdde03": "name", "0x313ce567": "decimals", "0x18160ddd": "totalSupply", "0x8f770ad0": "supplyCap", "0xa60bf13d": "uiMultiplier", "0xdc767007": "newUIMultiplier", "0x97a4064f": "effectiveAt", "0xbc61e733": "isPaused", "0xdb3de624": "policyId" };
+const abiString = (text) => { const bytes = Buffer.from(text, "utf8"); return "0x" + word(32) + word(bytes.length) + bytes.toString("hex").padEnd(Math.ceil(bytes.length / 32) * 64, "0"); };
+
+function b20Answer({ id, method, params }) {
+  if (method === "eth_getBlockByNumber") return { jsonrpc: "2.0", id, result: { number: "0x424f0a3", timestamp: "0x" + Math.floor(Date.parse("2026-12-12T17:00:00Z") / 1000).toString(16) } };
+  const { to, data } = params[0];
+  const stock = { ...B20_DEFAULTS, ...b20Overrides.get(to.toLowerCase()) };
+  if (stock.fails) return { jsonrpc: "2.0", id, error: { code: -32000, message: stock.fails } };
+  const call = B20_SELECTORS[data.slice(0, 10)];
+  if (call === "name") return { jsonrpc: "2.0", id, result: abiString(stock.name) };
+  if (call === "isPaused") return { jsonrpc: "2.0", id, result: "0x" + word(stock.paused.includes(Number(BigInt("0x" + data.slice(10)))) ? 1 : 0) };
+  if (call === "policyId") return { jsonrpc: "2.0", id, result: "0x" + word(stock.policy) };
+  if (call) return { jsonrpc: "2.0", id, result: "0x" + word(stock[call]) };
+  return { jsonrpc: "2.0", id, error: { code: 3, message: "execution reverted" } };
+}
+
 function readJson(request, then) {
   let raw = "";
   request.on("data", (chunk) => { raw += chunk; });
@@ -394,6 +416,14 @@ const server = createServer((request, response) => {
       evmBalances.set(`${chain}:${address.toLowerCase()}`, { native, tokens: Object.fromEntries(Object.entries(tokens).map(([token, atoms]) => [token.toLowerCase(), atoms])) });
       writeJson(response, 200, { chain, address });
     });
+    return;
+  }
+  if (path === "/base-rpc" && request.method === "POST") {
+    readJson(request, (calls) => writeJson(response, 200, Array.isArray(calls) ? calls.map(b20Answer) : b20Answer(calls)));
+    return;
+  }
+  if (path === "/fixture/b20" && request.method === "POST") {
+    readJson(request, ({ address, ...stock }) => { if (Object.keys(stock).length) b20Overrides.set(address.toLowerCase(), stock); else b20Overrides.delete(address.toLowerCase()); writeJson(response, 200, { address }); });
     return;
   }
   if (path === "/fixture/evm-refuse" && request.method === "POST") {

@@ -52,6 +52,7 @@ export default defineConfig({
         DELORA_API_URL: "http://127.0.0.1:3846/delora",
         // Source balances are read from the fixture, never a chain's public RPC.
         FUND_EVM_RPC_OVERRIDE: "http://127.0.0.1:3846/evm",
+        BASE_RPC_URL: "http://127.0.0.1:3846/base-rpc",
         DELORA_API_KEY: "fixture-delora-key-not-real",
         DELORA_INTEGRATOR: "seametry-fixture",
         FUNDING_MAX_ATOMS: "500000000",
