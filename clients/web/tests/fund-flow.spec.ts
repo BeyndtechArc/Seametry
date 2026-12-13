@@ -610,6 +610,24 @@ test("Fund wallet can top up SOL for fees by choosing what arrives on the quote,
   await expect(dialog.getByRole("region", { name: "You receive" })).toContainText("SOL pays network fees");
 });
 
+test("a busy Key keeps its fill while the request runs, so its turning mark is drawn in the on-touch colour, not as unavailable", async ({ page }) => {
+  await registerTestWallet(page, { trusted: true });
+  await registerEvmWallet(page);
+  let answer: () => void = () => undefined;
+  const answered = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route("**/api/fund/quote", async (route) => { await answered; await route.fulfill({ json: fixtureQuote }); });
+  const dialog = await openFundWallet(page);
+  await dialog.getByLabel("Amount to send").fill("4.04");
+  await dialog.getByRole("button", { name: "Get a quote" }).click();
+  const busy = dialog.getByRole("button", { name: "Getting a quote" });
+  await expect(busy).toHaveAttribute("aria-busy", "true");
+  const resolved = (name: string) => page.evaluate((variable) => { const probe = document.createElement("span"); probe.style.color = `var(${variable})`; document.body.append(probe); const read = getComputedStyle(probe).color; probe.remove(); return read; }, name);
+  const drawn = await busy.evaluate((key) => ({ fill: getComputedStyle(key).backgroundColor, mark: getComputedStyle(key.querySelector("svg")!).color }));
+  expect(drawn).toEqual({ fill: await resolved("--sm-accent-touch"), mark: await resolved("--sm-text-onTouch") });
+  answer();
+  await expect(dialog.getByRole("button", { name: "Approve and send" })).toBeVisible();
+});
+
 test("an EVM wallet already connected to this site is taken up as the sheet opens, without a prompt, so its balance and quick amounts show at once", async ({ page }) => {
   await registerTestWallet(page, { trusted: true });
   await registerEvmWallet(page, { shared: true, tokenAtoms: "2800000" });

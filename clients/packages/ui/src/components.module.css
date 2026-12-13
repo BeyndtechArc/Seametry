@@ -988,6 +988,15 @@
   cursor: default;
 }
 
+/* Busy is disabled to the browser, but the request it started is alive, so
+   the Key keeps its fill. Drawn as unavailable, its turning mark was grey on
+   the green icon cell and read as missing (Storm, 13 December 2026). */
+.key[aria-busy="true"] {
+  color: var(--sm-text-onTouch);
+  background: var(--sm-accent-touch);
+  cursor: progress;
+}
+
 .key[aria-disabled="true"]:active {
   transform: none;
   background: transparent;
