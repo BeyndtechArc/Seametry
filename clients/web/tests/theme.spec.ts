@@ -35,6 +35,14 @@ test("a stored dark choice is already applied when the markup is parsed, on a pu
   expect(errors.filter((text) => /hydrat|did not match|418/i.test(text))).toEqual([]);
 });
 
+test("the product opens light at first paint with no choice stored, even when the system prefers dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await recordFirstPaint(page);
+  await page.goto("/app");
+  expect(await firstTheme(page)).toBe("light");
+  await expect.poll(() => themeColors(page)).toEqual([theme.light.surface.ground]);
+});
+
 test("a stored dark choice holds on the product, which otherwise opens light", async ({ page }) => {
   await page.addInitScript((key) => localStorage.setItem(key, "dark"), storageKey);
   await recordFirstPaint(page);
