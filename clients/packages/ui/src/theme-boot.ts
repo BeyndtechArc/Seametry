@@ -20,5 +20,5 @@ export const themeColor: Record<ThemeName, string> = {
  * readPreference and useTheme in theme-control.tsx; tests/theme.spec.ts
  * checks the first parsed state.
  */
-export const themeBootScript = `(function(){try{var s=localStorage.getItem(${JSON.stringify(themeStorageKey)}),p=location.pathname,d=(p==="/app"||p.indexOf("/app/")===0)?"dark":"light",t=s==="dark"||s==="light"?s:s==="system"?(matchMedia(${JSON.stringify(darkQuery)}).matches?"dark":"light"):d;document.documentElement.setAttribute("data-theme",t);document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",t==="dark"?${JSON.stringify(themeColor.dark)}:${JSON.stringify(themeColor.light)});});}catch(e){}})();`;
+export const themeBootScript = `(function(){try{var s=localStorage.getItem(${JSON.stringify(themeStorageKey)}),t=s==="dark"||s==="light"?s:s==="system"?(matchMedia(${JSON.stringify(darkQuery)}).matches?"dark":"light"):"light";document.documentElement.setAttribute("data-theme",t);document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",t==="dark"?${JSON.stringify(themeColor.dark)}:${JSON.stringify(themeColor.light)});});}catch(e){}})();`;
 

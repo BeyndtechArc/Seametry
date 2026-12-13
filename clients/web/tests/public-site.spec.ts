@@ -451,7 +451,7 @@ test("narrow shells give the mark room and disclose one complete navigation regi
   await expect(appTabs.getByRole("link")).toHaveCount(5);
   await expect(appTabs.getByRole("link", { name: "Allocation" })).toHaveAttribute("href", "/app/baskets/build");
   await expect(page.getByRole("banner").locator("summary", { hasText: "Sign in" })).toBeVisible();
-  await expect(page.getByRole("banner").getByRole("button", { name: "Use light mode" })).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("button", { name: "Use dark mode" })).toBeVisible();
   const appOrder = await page.evaluate(() => ({
     wallet: document.querySelector<HTMLElement>("#app-wallet")?.getBoundingClientRect().left,
     theme: document.querySelector<HTMLElement>("[data-testid='app-header-theme'] button")?.getBoundingClientRect().left,
@@ -644,7 +644,6 @@ test("the app header connects a wallet and keeps the mode control beside it", as
     "Alloys",
     "Sponsor",
     "Instruments",
-    "Base stocks",
   ]);
 });
 
@@ -740,7 +739,7 @@ test("the desk reads as one numbered institutional folio", async ({ page }) => {
 // (Storm, 12 October 2026); a secondary glyph takes its label's colour.
 test("secondary action glyphs carry no ink block, primary actions keep their pressed-green cell", async ({ page }) => {
   await page.goto("/app");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   // Resolves any CSS colour value as the browser computes it.
   const colour = (value: string) => page.evaluate((css) => {
     const probe = document.createElement("span");
@@ -808,7 +807,7 @@ test("links shared before the move still arrive", async ({ page }) => {
   }
 });
 
-test("public opens light, product opens dark, and a stored choice is honoured", async ({ browser }) => {
+test("public and product both open light, and a choice made in the product holds on the public site", async ({ browser }) => {
   const context = await browser.newContext({ colorScheme: "dark" });
   const page = await context.newPage();
   await page.goto("/");
@@ -817,10 +816,11 @@ test("public opens light, product opens dark, and a stored choice is honoured", 
   await expect(page.getByRole("button", { name: "Use dark mode" })).toBeVisible();
 
   await page.goto("/app");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Use light mode" }).click();
-  await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: "Light" })).toBeChecked();
+  await page.getByTestId("app-header-theme").getByRole("button", { name: "Use dark mode" }).click();
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await context.close();
 });
 

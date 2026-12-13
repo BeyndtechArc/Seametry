@@ -42,9 +42,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      // Rendered light on the server; the head script below sets the stored,
-      // system or route default before first paint, so the attribute the
-      // client hydrates can differ from this one by design.
+      // Rendered light, the default for every page; the head script below
+      // applies a stored or system choice before first paint, so the
+      // attribute the client hydrates can differ from this one by design.
       data-theme="light"
       suppressHydrationWarning
       className={`${sentient.variable} ${switzer.variable} ${fragmentMono.variable}`}

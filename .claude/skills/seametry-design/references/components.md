@@ -79,7 +79,7 @@ Universal states, required unless stated otherwise: default, loading, empty, sta
 **Answers:** what happens if I press this?
 **Anatomy:** cornerless `accent.touch` plate, label and a separate icon cell in `accent.touchPressed` with no rule between them, seated in a square `surface.tray` housing, height `size.key`.
 **Identity:** short registration rules protrude from both horizontal edges. The tray remains when the action is disabled, like an empty keyway.
-**States:** default, pressed (drops 1px, `accent.touchPressed`), blocked (reads as unavailable, reason shown beside it, and still answers a press: a Process dialog names the reason and offers the action that resolves it, such as "Adjust amount" or "Melt instead"; a Key that goes dead without explaining was removed, Storm, 13 October 2026), busy (truly disabled; label becomes the action in progress: "Signing"). A Key with no reason to give is never disabled.
+**States:** default, pressed (drops 1px, `accent.touchPressed`), blocked (reads as unavailable, reason shown beside it, and still answers a press: a Process dialog names the reason and offers the action that resolves it, such as "Adjust amount" or "Melt instead"; a Key that goes dead without explaining was removed, Storm, 13 October 2026), busy (truly disabled; label becomes the action in progress: "Signing"; the Key keeps its fill and on-touch colour with its icon mark turning, since the request is alive, never the unavailable look: Storm, 13 December 2026). A Key with no reason to give is never disabled.
 **Rules:** verb plus object ("Approve and sign"). One key per view. Quieter than the figures above it.
 
 ### Route action

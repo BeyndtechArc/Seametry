@@ -35,7 +35,7 @@ export function AppShell({ children, accountConfigured = false, fundingOffered =
           <div className={styles.headerActions} data-testid="app-header-actions">
             <ActivityDock />
             <WalletState accountConfigured={accountConfigured} fundingOffered={fundingOffered} />
-            <span className={styles.theme} data-testid="app-header-theme"><ThemeControl defaultTheme="dark" /></span>
+            <span className={styles.theme} data-testid="app-header-theme"><ThemeControl /></span>
           </div>
         </div>
       </header>
@@ -60,7 +60,7 @@ export function AppShell({ children, accountConfigured = false, fundingOffered =
             </Link>
           ))}
         </nav>
-        <ThemeChoice defaultTheme="dark" className={styles.statusTheme} />
+        <ThemeChoice className={styles.statusTheme} />
       </footer>
     </div>
   );

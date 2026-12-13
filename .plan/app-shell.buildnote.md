@@ -41,5 +41,9 @@ Assumptions: 1. Old URLs (/allocation, /hall-demo, /terminal/...) redirect
              3. Light is the default mode, by Storm's decision on 30
              September 2026, replacing "dark is the default"; dark stays
              complete and selectable, and a stored choice is honoured.
+             The product nonetheless opened dark by route in the head script
+             and the header control; from 13 December 2026 it opens light
+             like the public site (Storm: "both the marketing and app pages
+             should use consistent theme, light as default").
              4. /sign-in stays a public reading page (nothing to sign in to
              yet), linking into the app.
