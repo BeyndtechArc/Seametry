@@ -29,14 +29,7 @@ export const appGroups: AppGroup[] = [
       { label: "Sponsor", href: "/app/compose", isActive: within("/app/compose") },
     ],
   },
-  {
-    group: "Assay",
-    icon: "assay",
-    routes: [
-      { label: "Instruments", href: "/app/instruments", isActive: within("/app/instruments") },
-      { label: "Base stocks", href: "/app/base", isActive: within("/app/base") },
-    ],
-  },
+  { group: "Assay", icon: "assay", routes: [{ label: "Instruments", href: "/app/instruments", isActive: within("/app/instruments") }] },
 ];
 
 /** The reading pages, kept out of the product tabs: explanation lives there, not in the product. */

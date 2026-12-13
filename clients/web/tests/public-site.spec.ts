@@ -644,7 +644,6 @@ test("the app header connects a wallet and keeps the mode control beside it", as
     "Alloys",
     "Sponsor",
     "Instruments",
-    "Base stocks",
   ]);
 });
 
