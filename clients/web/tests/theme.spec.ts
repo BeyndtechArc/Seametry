@@ -3,8 +3,9 @@ import { theme } from "@seametry/ui/tokens";
 
 // Colour mode (@seametry/ui/theme-control): light, dark or the system's,
 // stored, and applied before first paint by the boot script in
-// src/app/layout.tsx. Public pages open light and the product opens dark
-// until a choice is stored (Storm, 30 September 2026).
+// src/app/layout.tsx. Every page, public and product, opens light until a
+// choice is stored (Storm, 13 December 2026; the product opened dark from
+// 30 September 2026).
 const storageKey = "seametry-theme-v1";
 
 // Records the theme the document carried the moment its markup finished
@@ -34,12 +35,12 @@ test("a stored dark choice is already applied when the markup is parsed, on a pu
   expect(errors.filter((text) => /hydrat|did not match|418/i.test(text))).toEqual([]);
 });
 
-test("a stored light choice holds on the product, which otherwise opens dark", async ({ page }) => {
-  await page.addInitScript((key) => localStorage.setItem(key, "light"), storageKey);
+test("a stored dark choice holds on the product, which otherwise opens light", async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, "dark"), storageKey);
   await recordFirstPaint(page);
   await page.goto("/app");
-  expect(await firstTheme(page)).toBe("light");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await firstTheme(page)).toBe("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
 test("System follows the operating system, live", async ({ page }) => {

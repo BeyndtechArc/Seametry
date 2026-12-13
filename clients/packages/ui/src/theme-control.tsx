@@ -12,10 +12,11 @@ export type ThemePreference = ThemeName | "system";
 
 const changeEvent = "seametry-theme-change";
 
-// Light is the public default and the product opens dark, by Storm's decision
-// on 30 September 2026, whatever the system preference; "System" is an
-// explicit choice that follows it. A stored choice always wins.
-const publicTheme: ThemeName = "light";
+// Every page opens light, public and product alike, whatever the system
+// preference (Storm, 13 December 2026; the product opened dark from 30
+// September). "System" is an explicit choice that follows it. A stored
+// choice always wins.
+const defaultTheme: ThemeName = "light";
 
 function readPreference(): ThemePreference | null {
   try {
@@ -46,7 +47,7 @@ function subscribe(onChange: () => void) {
 const clientSnapshot = () => `${readPreference() ?? ""}:${systemTheme()}`;
 const serverSnapshot = () => "";
 
-function useTheme(defaultTheme: ThemeName) {
+function useTheme() {
   const snapshot = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const [stored, system] = snapshot.split(":") as [ThemePreference | "", ThemeName | undefined];
   const preference: ThemePreference | null = stored || null;
@@ -69,8 +70,8 @@ function choose(preference: ThemePreference) {
 }
 
 /** The one-tap switch between light and dark, for headers and rails. */
-export function ThemeControl({ defaultTheme = publicTheme }: { defaultTheme?: ThemeName }) {
-  const { resolved } = useTheme(defaultTheme);
+export function ThemeControl() {
+  const { resolved } = useTheme();
   const nextTheme: ThemeName = resolved === "light" ? "dark" : "light";
 
   return (
@@ -93,8 +94,8 @@ const choices: Array<{ value: ThemePreference; label: string; icon: "sun" | "moo
 ];
 
 /** Light, dark or the system's, for footers and menus. */
-export function ThemeChoice({ defaultTheme = publicTheme, className }: { defaultTheme?: ThemeName; className?: string }) {
-  const { preference, resolved, hydrated } = useTheme(defaultTheme);
+export function ThemeChoice({ className }: { className?: string }) {
+  const { preference, resolved, hydrated } = useTheme();
   const selected: ThemePreference | null = hydrated ? (preference ?? resolved) : null;
   const name = useId();
 
