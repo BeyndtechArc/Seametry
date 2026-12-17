@@ -348,6 +348,7 @@ test("the public rail carries reading pages and one way into the app", async ({ 
   const navigation = page.getByRole("navigation", { name: "Primary" });
   await expect(navigation.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   await expect(navigation.getByRole("link", { name: "Docs" })).toHaveAttribute("href", "/docs");
+  await expect(navigation.getByRole("link", { name: "Research" })).toHaveAttribute("href", "/research");
   await expect(navigation.getByRole("link", { name: "Thesis" })).toHaveAttribute("href", "/thesis");
   for (const product of ["Hall demo", "Allocation", "Terminal"]) {
     await expect(navigation.getByRole("link", { name: product })).toHaveCount(0);
@@ -425,7 +426,7 @@ test("narrow shells give the mark room and disclose one complete navigation regi
   await page.getByRole("button", { name: "Open navigation" }).click();
   const publicMenu = page.getByRole("navigation", { name: "Mobile primary" });
   await expect(publicMenu).toBeVisible();
-  await expect(publicMenu.getByRole("link")).toHaveText(["01Home", "02Docs", "03Thesis"]);
+  await expect(publicMenu.getByRole("link")).toHaveText(["01Home", "02Docs", "03Research", "04Thesis"]);
   const openApp = page.getByRole("banner").getByRole("link", { name: "Open app", exact: true });
   await expect(openApp).toBeVisible();
   // The full label must fit the narrow rail: one line, inside the header.
