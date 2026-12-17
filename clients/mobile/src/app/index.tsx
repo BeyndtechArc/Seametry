@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import { BasketStudy } from "@/components/basket-study";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { VersionedTransaction } from "@solana/web3.js";
@@ -31,7 +33,40 @@ const reasonFrom = (error: unknown) => (error instanceof Error ? error.message :
 
 type Reading = { state: "loading" } | { state: "read"; offer: Offer } | { state: "error"; reason: string };
 
-export default function Allocation() {
+const visitKey = "seametry.firstAllocation.v1";
+
+async function visited() {
+  try {
+    return (Platform.OS === "web" ? localStorage.getItem(visitKey) : await SecureStore.getItemAsync(visitKey)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+async function rememberVisit() {
+  try {
+    if (Platform.OS === "web") localStorage.setItem(visitKey, "1");
+    else await SecureStore.setItemAsync(visitKey, "1");
+  } catch {
+    // Private browsing or a locked keychain must not prevent entering Allocation.
+  }
+}
+
+export default function Entry() {
+  const wallet = useWallet();
+  const [entered, setEntered] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    void visited().then((seen) => { if (active) setEntered(seen); });
+    return () => { active = false; };
+  }, []);
+
+  if (wallet.state === "signed-in" || entered) return <Allocation />;
+  if (entered === null) return <SafeAreaView style={styles.screen}><Header /></SafeAreaView>;
+  return <BasketStudy onEnter={() => { setEntered(true); void rememberVisit(); }} />;
+}
+
+function Allocation() {
   const wallet = useWallet();
   const [reading, setReading] = useState<Reading>({ state: "loading" });
   const [step, setStep] = useState(0);
