@@ -36,7 +36,10 @@ export function parse(csv:string) {
     const key=cells[0];
     if (!/^[a-zA-Z][\w.-]{0,15}$/.test(key)||seen.has(key.toUpperCase())||cells.length<5||cells.length>7) throw Error("Check symbols, duplicate rows and the four session columns.");
     seen.add(key.toUpperCase());
-    const caps=cells.slice(1,5).map(s=>hundredths(s.replace(/^\$/,"").replace(/,/g,"")));
+    const caps=cells.slice(1,5).map(s=>{
+      if(!/^\$?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s)) throw Error("Check the USD limit for "+key+".");
+      return hundredths(s.replace(/^\$/,"").replace(/,/g,""));
+    });
     return {key,caps,w:hundredths((cells[6]||"0").replace(/%$/,""))};
   });
   if (!rows.length || rows.length>40) throw Error("Enter 1 to 40 rows.");
