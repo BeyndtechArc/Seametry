@@ -55,3 +55,24 @@
   .lab .sessions button { font-size:var(--sm-font-size-small); padding:var(--sm-space-2); }
   .present { padding:var(--sm-space-4); }
 }
+
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.lab .stage,.lab .graph { padding:0; margin-bottom:0; }
+.lab .sessions { margin-top:0; }
+.lab .sessions button {
+  background:transparent;
+  color:var(--sm-text-primary);
+  border:0;
+  border-top:var(--sm-space-2) solid var(--sm-line-rule);
+  font:var(--sm-font-size-title-s)/1.3 var(--sm-font-family-display);
+  text-align:left;
+  padding:var(--sm-space-4) var(--sm-space-2);
+}
+.lab .sessions b { display:inline; font:inherit; }
+.lab .sessions button[aria-pressed=true],.lab .sessions button:hover {
+  border-top:var(--sm-space-2) solid var(--sm-accent-touchText);
+  color:var(--sm-accent-touchText);
+}
+@media(max-width:720px){
+  .lab .sessions button { font-size:var(--sm-font-size-lead); }
+}

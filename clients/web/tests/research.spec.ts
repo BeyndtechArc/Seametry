@@ -25,16 +25,19 @@ test("research links to a dated, editable basket with local exports", async ({ p
   }
 });
 
-test("mobile chart fits and renders brand green", async ({page}) => {
+test("mobile chart fits and renders the original ribbons with one acid green", async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto("/research/basket-capacity");
   await expect.poll(()=>page.locator("canvas").first().evaluate(node=>{
     const canvas=node as HTMLCanvasElement;
     const pixels=canvas.getContext("2d")!.getImageData(0,0,canvas.width,canvas.height).data;
-    let green=0;
-    for(let i=0;i<pixels.length;i+=4) if(pixels[i]===152&&pixels[i+1]===173&&pixels[i+2]===57)green++;
-    return green;
-  })).toBeGreaterThan(100);
+    const colors=new Set<number>();
+    for(let i=0;i<pixels.length;i+=4) colors.add(pixels[i]*65536+pixels[i+1]*256+pixels[i+2]);
+    return [0xb4d923,0x5a467c,0x006058,0xa33713,0x343761].every(c=>colors.has(c));
+  })).toBe(true);
+  const frame=()=>page.locator("main canvas").evaluate(node=>(node as HTMLCanvasElement).toDataURL());
+  const initial=await frame();
+  await expect.poll(async()=>await frame()!==initial).toBe(true);
   expect(await page.locator("main").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   await page.getByLabel("Next session").click();
   await expect(page.getByTestId("coverage")).toHaveText("40%");

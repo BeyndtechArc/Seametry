@@ -7,4 +7,4 @@ Data:        Ondo session limits, first ten rows observed 2026-12-16. Example we
 States:      Default example, loading fonts, missing rows, dated observations, unavailable capture, rejected edits
 Ceremony:    One animated flow with reduced motion support
 Names:       Research, Basket capacity, Order limits
-Assumptions: Manual dated inputs. Green identifies the interactive flow. No trade, wallet or server state.
+Assumptions: Manual dated inputs. Match the December 17 film. Acid green identifies AAPLon alone. Preserve the original aperture, particle motion and session timing on screen and in the 16:9 export. No trade, wallet or server state.
