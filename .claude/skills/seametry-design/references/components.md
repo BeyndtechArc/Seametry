@@ -665,3 +665,11 @@ Composition specs live in `patterns.md`. Available templates:
 
 Explorer: Landing, Lot, Alloy, Hallmark, Catalogue, Glossary term, Changelog, Status, The Key.
 Mobile: Today, Lot, Order sheet, Hallmark, Claims, Activity, Settings, About.
+
+### Capacity drawing
+**Answers:** how much of an illustrative basket fits the session caps?
+**Anatomy:** weighted ribbons with a common aperture, four session keys, dated source and target.
+**Identity:** the touch green runs through the interactive drawing, with ink separating adjacent ribbons.
+**States:** loading, stationary, playing, recording, blocked, missing input and rejected file.
+**Data:** observed or supplied session limits and example or edited weights.
+**Rules:** one order per holding, no off-hours net limits. Preserve the dated source on export.

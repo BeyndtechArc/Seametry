@@ -7,11 +7,12 @@ import { ThemeControl } from "@seametry/ui/theme-control";
 import { BrandMark } from "../../brand-mark";
 import styles from "./house-rail.module.css";
 
-export type PublicDestination = "home" | "docs" | "thesis" | "sign-in";
+export type PublicDestination = "home" | "docs" | "thesis" | "research" | "sign-in";
 
 const primaryLinks: Array<{ id: PublicDestination; label: string; href: string }> = [
   { id: "home", label: "Home", href: "/" },
   { id: "docs", label: "Docs", href: "/docs" },
+  { id: "research", label: "Research", href: "/research" },
   { id: "thesis", label: "Thesis", href: "/thesis" },
 ];
 
