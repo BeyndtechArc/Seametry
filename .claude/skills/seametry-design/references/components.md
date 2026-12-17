@@ -673,3 +673,10 @@ Mobile: Today, Lot, Order sheet, Hallmark, Claims, Activity, Settings, About.
 **States:** loading, stationary, playing, recording, blocked, missing input and rejected file.
 **Data:** observed or supplied session limits and example or edited weights.
 **Rules:** one order per holding, no off-hours net limits. Preserve the dated source on export.
+
+### Basket study
+**Answers:** Which part of an illustrative allocation is affected by a freeze?
+**Anatomy:** Engraved sample, five selectable holding weights, result and Route action.
+**States:** Untouched, one simulated freeze, restored, reduced motion.
+**Data:** Local example weights. No prices, offers or user positions.
+**Rules:** No live transaction or sign-in. Keep the example separate from Allocation. Never persist a holding choice.
