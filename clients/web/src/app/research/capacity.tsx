@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { calculate, decimal, header, hundredths, money, parse, sample, validate, type Rows } from "./model";
+import { shortAmount } from "./flow";
 import { draw } from "./draw";
 import styles from "./research.module.css";
 
@@ -27,6 +28,7 @@ export function Capacity(){
   const [playing,setPlaying]=useState(false);
   const [present,setPresent]=useState(false);
   const [recording,setRecording]=useState(false);
+  const prior=useRef(0.8);
   const canvas=useRef<HTMLCanvasElement>(null);
   const dialog=useRef<HTMLDialogElement>(null);
   const stamp=(date?"Imported / "+date:"Ondo snapshot / 2026-12-16")+(block?" / Simulated block: "+block:"");
@@ -38,14 +40,24 @@ export function Capacity(){
     const node=canvas.current!;
     const logo=new Image();
     const data=calculate(rows,target,block);
-    let frame=0,alive=true;
+    let frame=0,alive=true,visible=true,last=-100;
+    const start=performance.now(),from=prior.current,to=data[session].fraction;
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     function paint(){
       if(!alive)return;
       cancelAnimationFrame(frame);
-      draw(node,data,session,target,stamp,heat,reduced.matches?0:(performance.now()%1800)/1800,logo);
-      if(!heat&&!reduced.matches&&!document.hidden&&playing)frame=requestAnimationFrame(paint);
+      const now=performance.now();
+      if(!heat&&!reduced.matches&&!document.hidden&&visible){
+        frame=requestAnimationFrame(paint);
+        if(now-last<30)return;
+      }
+      last=now;
+      const z=reduced.matches?1:Math.min(1,(now-start)/1000);
+      prior.current=from+(to-from)*z*z*(3-2*z);
+      draw(node,data,session,target,stamp,heat,reduced.matches?0:now/1000,logo,false,prior.current);
     }
+    const view=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;paint();});
+    view.observe(node);
     const resize=new ResizeObserver(paint);
     resize.observe(node.parentElement!);
     const theme=new MutationObserver(paint);
@@ -54,8 +66,8 @@ export function Capacity(){
     document.addEventListener("visibilitychange",paint);
     reduced.addEventListener("change",paint);
     paint();
-    return ()=>{alive=false;cancelAnimationFrame(frame);resize.disconnect();theme.disconnect();document.removeEventListener("visibilitychange",paint);reduced.removeEventListener("change",paint);};
-  },[session,target,rows,stamp,heat,block,playing]);
+    return ()=>{alive=false;view.disconnect();cancelAnimationFrame(frame);resize.disconnect();theme.disconnect();document.removeEventListener("visibilitychange",paint);reduced.removeEventListener("change",paint);};
+  },[session,target,rows,stamp,heat,block]);
   useEffect(()=>{
     if(!playing)return;
     const timer=setInterval(()=>setSession(i=>(i+1)%4),3600);
@@ -73,16 +85,19 @@ export function Capacity(){
       const logo=new Image();
       logo.src="/logo.svg";
       await Promise.all([logo.decode(),document.fonts.ready]);
-      function paint(i:number,phase=0){draw(sheet,all,i,target,stamp,mode==="heat",phase,logo,true);}
-      paint(session);
+      function paint(i:number,time=0){
+        const z=Math.min(1,(time%3.6)),from=all[(i+3)%4].fraction,to=all[i].fraction;
+        draw(sheet,all,i,target,stamp,mode==="heat",time,logo,true,mode==="video"?from+(to-from)*z*z*(3-2*z):to);
+      }
+      paint(mode==="video"?0:session);
       if(mode!=="video"){
         sheet.toBlob(blob=>blob?save(blob,mode+".png"):setError("PNG unavailable."));
         return;
       }
       const mimeType=["video/mp4","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
       if(!mimeType)throw Error();
-      const stream=sheet.captureStream(25);
-      const recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:6000000});
+      const stream=sheet.captureStream(30);
+      const recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:10000000});
       const chunks:Blob[]=[];
       recorder.ondataavailable=e=>chunks.push(e.data);
       let start:number|undefined;
@@ -93,8 +108,8 @@ export function Capacity(){
         const time=performance.now()-start;
         if(time>=14400){clearInterval(timer);recorder.stop();return;}
         const i=Math.floor(time/3600);
-        setSession(i);paint(i,(time%1800)/1800);
-      },40);
+        setSession(i);paint(i,time/1000);
+      },1000/30);
       recorder.onstop=()=>{
         clearInterval(timer);stream.getTracks().forEach(t=>t.stop());setRecording(false);
         const blob=new Blob(chunks,{type:mimeType});
@@ -109,18 +124,18 @@ export function Capacity(){
   return <section className={styles.lab}>
     <div className={styles.line}><h1>Basket capacity</h1><small>{stamp}</small></div>
     <div className={present?styles.present:styles.stage}>
-      <div className={styles.line}>
+      <div className={heat?styles.line:styles.sr}>
         <div><small>Session ceiling</small><strong>{money(current.ceiling)}</strong></div>
         <div><small>Target covered</small><strong data-testid="coverage">{current.coverage}</strong></div>
       </div>
       <button className={styles.graph} aria-label="Next session" disabled={recording} onClick={()=>{setPlaying(false);setSession((session+1)%4);}}>
         <canvas ref={canvas}>Basket weights and session limits</canvas>
       </button>
-      <div className={styles.line}><span>Binding · {current.binding.join(", ")}</span><span>{money(target)} target</span></div>
-      <div className={styles.sessions}>{all.map(s=><button key={s.name} disabled={recording} aria-pressed={session===s.i} onClick={()=>{setSession(s.i);setPlaying(false);}}>{s.name}<b>{money(s.ceiling)}</b></button>)}</div>
+      <div className={heat?styles.line:styles.sr}><span>Binding · {current.binding.join(", ")}</span><span>{money(target)} target</span></div>
+      <div className={styles.sessions}>{all.map(s=><button key={s.name} disabled={recording} aria-pressed={session===s.i} onClick={()=>{setSession(s.i);setPlaying(false);}}>{s.name} <b>{shortAmount(s.ceiling)}</b></button>)}</div>
       <div className={styles.tools}>
         <button disabled={recording} onClick={()=>setPlaying(!playing)}>{playing?"Pause":"Play"}</button>
-        <button onClick={()=>setPresent(!present)}>{present?"Exit presentation":"Present"}</button>
+        <button onClick={()=>{setPresent(!present);setPlaying(!present);}}>{present?"Exit presentation":"Present"}</button>
         {present?<small>Seametry / {stamp}</small>:<button disabled={recording} aria-pressed={heat} onClick={()=>setHeat(!heat)}>{heat?"Flow chart":"Order heatmap"}</button>}
       </div>
       {heat&&<p>Order as % of session limit. Inverted cells exceed the limit. Blocked means zero capacity.</p>}
