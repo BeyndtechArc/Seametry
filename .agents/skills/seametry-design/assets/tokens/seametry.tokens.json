@@ -108,6 +108,85 @@
           "$description": "An issuer-frozen leg: its collar, padlock and held Claim. A saturated brick, because status.error is a pastel in dark and read as pink (Storm, 12 October 2026)."
         }
       },
+      "engraving": {
+        "$type": "color",
+        "$description": "By-hand engravings on mobile: the first run and the Today water (Storm, 26 December 2026). Drawn pictures and the grounds they sit on. Never used on the web or on an operational screen.",
+        "paper": {
+          "$value": "#F9FAF4"
+        },
+        "ink": {
+          "$value": "#13170E"
+        },
+        "acid": {
+          "$value": "#B4D923"
+        },
+        "acidPressed": {
+          "$value": "#A5C91A"
+        },
+        "inkPressed": {
+          "$value": "#2B3220"
+        },
+        "lilac": {
+          "$value": "#C4B7F7"
+        },
+        "bone": {
+          "$value": "#ECEEE4"
+        },
+        "stone": {
+          "$value": "#0C0E0A"
+        },
+        "iron": {
+          "$value": "#D9543B"
+        },
+        "quiet": {
+          "$type": "color",
+          "$description": "Secondary text on each ground.",
+          "paper": {
+            "$value": "#4C5546"
+          },
+          "stone": {
+            "$value": "#A3A99A"
+          },
+          "lilac": {
+            "$value": "#35305A"
+          },
+          "acid": {
+            "$value": "#33400A"
+          },
+          "ink": {
+            "$value": "#A9AF9F"
+          }
+        },
+        "tray": {
+          "$type": "color",
+          "$description": "The soft button's tray on each ground.",
+          "paper": {
+            "$value": "#D5D9CB"
+          },
+          "stone": {
+            "$value": "#282D20"
+          },
+          "lilac": {
+            "$value": "#A999E9"
+          },
+          "acid": {
+            "$value": "#99BA18"
+          },
+          "ink": {
+            "$value": "#2B3222"
+          }
+        },
+        "rule": {
+          "$type": "color",
+          "$description": "Hairlines on each ground.",
+          "paper": {
+            "$value": "#CDD2C3"
+          },
+          "stone": {
+            "$value": "#31362C"
+          }
+        }
+      },
       "feature": {
         "$type": "color",
         "$description": "The olive track. Reserved for named feature surfaces (see foundations.md section 5b): hero sections, alloy ceremony panels, sponsor profile headers, the Explorer landing. Never the default app background.",
@@ -232,6 +311,85 @@
         "frozen": {
           "$value": "#A3433A",
           "$description": "An issuer-frozen leg: its collar, padlock and held Claim, in a muted brick (Storm, 12 October 2026)."
+        }
+      },
+      "engraving": {
+        "$type": "color",
+        "$description": "By-hand engravings on mobile: the first run and the Today water (Storm, 26 December 2026). Drawn pictures and the grounds they sit on. Never used on the web or on an operational screen.",
+        "paper": {
+          "$value": "#F9FAF4"
+        },
+        "ink": {
+          "$value": "#13170E"
+        },
+        "acid": {
+          "$value": "#B4D923"
+        },
+        "acidPressed": {
+          "$value": "#A5C91A"
+        },
+        "inkPressed": {
+          "$value": "#2B3220"
+        },
+        "lilac": {
+          "$value": "#C4B7F7"
+        },
+        "bone": {
+          "$value": "#ECEEE4"
+        },
+        "stone": {
+          "$value": "#0C0E0A"
+        },
+        "iron": {
+          "$value": "#D9543B"
+        },
+        "quiet": {
+          "$type": "color",
+          "$description": "Secondary text on each ground.",
+          "paper": {
+            "$value": "#4C5546"
+          },
+          "stone": {
+            "$value": "#A3A99A"
+          },
+          "lilac": {
+            "$value": "#35305A"
+          },
+          "acid": {
+            "$value": "#33400A"
+          },
+          "ink": {
+            "$value": "#A9AF9F"
+          }
+        },
+        "tray": {
+          "$type": "color",
+          "$description": "The soft button's tray on each ground.",
+          "paper": {
+            "$value": "#D5D9CB"
+          },
+          "stone": {
+            "$value": "#282D20"
+          },
+          "lilac": {
+            "$value": "#A999E9"
+          },
+          "acid": {
+            "$value": "#99BA18"
+          },
+          "ink": {
+            "$value": "#2B3222"
+          }
+        },
+        "rule": {
+          "$type": "color",
+          "$description": "Hairlines on each ground.",
+          "paper": {
+            "$value": "#CDD2C3"
+          },
+          "stone": {
+            "$value": "#31362C"
+          }
         }
       },
       "feature": {
