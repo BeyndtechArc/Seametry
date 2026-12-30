@@ -13,12 +13,13 @@
 // Usage: node scripts/build.mjs (from clients/web, through npm run build)
 
 import { spawnSync } from "node:child_process";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inlineScriptHashes } from "./host-adapter.mjs";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), "..");
 const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
@@ -26,45 +27,56 @@ const next = createRequire(import.meta.url).resolve("next/dist/bin/next");
 // unless it is given one, so both builds are given the same.
 const buildId = randomUUID();
 
-function build(hashesFile) {
-  const env = { ...process.env, SEAMETRY_BUILD_ID: buildId, SEAMETRY_SCRIPT_HASHES: hashesFile ?? "" };
+const hostAdapter = process.env.NEXT_ADAPTER_PATH;
+const scratch = await mkdtemp(join(tmpdir(), "seametry-build-"));
+const hashesFile = join(scratch, "script-hashes.json");
+const pagesFile = join(scratch, "pages.json");
+
+function build(extra) {
+  const env = { ...process.env, SEAMETRY_BUILD_ID: buildId, ...extra };
+  if (hostAdapter) {
+    Object.assign(env, { NEXT_ADAPTER_PATH: join(web, "scripts", "host-adapter.mjs"), SEAMETRY_HOST_ADAPTER: hostAdapter, SEAMETRY_PAGES_FILE: pagesFile });
+  }
   const { status, error } = spawnSync(process.execPath, [next, "build"], { cwd: web, env, stdio: "inherit" });
   if (error) throw error;
-  if (status !== 0) process.exit(status ?? 1);
+  if (status !== 0) throw new Error(`next build exited with ${status}; its own output above says why.`);
 }
 
-/** Every built page's route, with the hash of each inline script in its HTML. */
-async function builtPageHashes() {
+/** Every built page's route, with its revalidate period and script hashes. */
+async function readBuiltPages() {
+  if (hostAdapter) return JSON.parse(await readFile(pagesFile, "utf8"));
   const { routes } = JSON.parse(await readFile(join(web, ".next", "prerender-manifest.json"), "utf8"));
   const pages = {};
-  for (const [route, { initialRevalidateSeconds }] of Object.entries(routes).sort(([a], [b]) => a.localeCompare(b))) {
-    let html;
+  for (const [route, { initialRevalidateSeconds }] of Object.entries(routes)) {
     try {
-      html = await readFile(join(web, ".next", "server", "app", `${route === "/" ? "index" : route}.html`), "utf8");
+      const html = await readFile(join(web, ".next", "server", "app", `${route === "/" ? "index" : route}.html`), "utf8");
+      pages[route] = { revalidate: initialRevalidateSeconds, hashes: inlineScriptHashes(html) };
     } catch (error) {
       // The manifest also lists built files such as robots.txt, which have no page.
-      if (error.code === "ENOENT") continue;
-      throw error;
+      if (error.code !== "ENOENT") throw error;
     }
-    if (initialRevalidateSeconds !== false) {
-      throw new Error(`${route} is rebuilt every ${initialRevalidateSeconds} seconds while the app runs, and its header would keep the hashes of the first build. Render it per request (perRequestPaths in src/lib/content-security-policy.ts) or drop its revalidate.`);
-    }
-    const scripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, script]) => script);
-    pages[route] = [...new Set(scripts.map((script) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`))];
-  }
-  if (!pages["/"] || !pages["/_not-found"]) {
-    throw new Error(`The landing and the 404 must be built pages; the build wrote ${Object.keys(pages).join(", ") || "none"}. Something in them, or in src/app/layout.tsx, now needs a request.`);
   }
   return pages;
 }
 
-const scratch = await mkdtemp(join(tmpdir(), "seametry-build-"));
+async function builtPageHashes() {
+  const pages = await readBuiltPages();
+  for (const [route, { revalidate }] of Object.entries(pages)) {
+    if (revalidate !== false) {
+      throw new Error(`${route} is rebuilt every ${revalidate} seconds while the app runs, and its header would keep the hashes of the first build. Render it per request (perRequestPaths in src/lib/content-security-policy.ts) or drop its revalidate.`);
+    }
+  }
+  if (!pages["/"] || !pages["/_not-found"]) {
+    throw new Error(`The landing and the 404 must be built pages; the build wrote ${Object.keys(pages).join(", ") || "none"}. Either something in them, or in src/app/layout.tsx, now needs a request, or this build puts its pages where scripts/build.mjs does not look.`);
+  }
+  return Object.fromEntries(Object.keys(pages).sort().map((route) => [route, pages[route].hashes]));
+}
+
 try {
-  const hashesFile = join(scratch, "script-hashes.json");
-  build();
+  build({ SEAMETRY_SCRIPT_HASHES: "" });
   const first = await builtPageHashes();
   await writeFile(hashesFile, JSON.stringify(first));
-  build(hashesFile);
+  build({ SEAMETRY_SCRIPT_HASHES: hashesFile });
   const second = await builtPageHashes();
   const changed = [...new Set([...Object.keys(first), ...Object.keys(second)])].filter((route) => JSON.stringify(first[route]) !== JSON.stringify(second[route]));
   if (changed.length) {

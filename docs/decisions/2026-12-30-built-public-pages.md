@@ -43,6 +43,14 @@ cannot know its own hashes. `clients/web/scripts/build.mjs` builds, hashes,
 builds again with the hashes, then hashes the second build's pages and fails
 if any differs. A failed build leaves the previous deployment serving.
 
+Vercel builds through an adapter that moves the built pages before
+`next build` returns, so the first preview of this change failed: the script
+found no pages where a local build leaves them. `scripts/host-adapter.mjs`
+wraps whatever adapter the host names and hashes each page as Next hands it
+over, which is Next's documented interface rather than a host's directory
+layout. Checked by running Vercel's own builder with its adapter on, then
+comparing every header rule in its output with the page it applies to.
+
 **D4. An address under `/app` or `/admin` that names no page gets the built
 404.** The proxy lists the pages that exist rather than two prefixes, so a
 probe costs no render. A test walks every page the build knows and fails for
