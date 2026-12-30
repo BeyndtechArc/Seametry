@@ -1,13 +1,17 @@
 import { Grade, gradeDefinitions, type GradeName } from "@seametry/ui";
 import { admissions, gradeOf } from "@/lib/allocation/admissions";
-import { relativeEvidenceAge } from "@/lib/storm-fixture";
+import { DatedRecordAge } from "../../components/record-age";
 import { InstrumentPicker, type ExplorerInstrument } from "./instrument-picker";
 import styles from "./artifacts.module.css";
 
 // Everything on this file's figures comes from shared/evidence/admissions.json,
 // the policy engine's output, read at build time. Nothing is typed by hand.
 const instruments = admissions.instruments;
-const provenance = `Policy engine ${admissions.policy_version}, ${instruments.length} captured instruments, decisions resolved at ${new Date(admissions.as_of).toUTCString().slice(5, 16)} (${relativeEvidenceAge(admissions.as_of)} ago).`;
+const provenance = (
+  <>
+    Policy engine {admissions.policy_version}, {instruments.length} captured instruments, decisions resolved at <DatedRecordAge observedAt={admissions.as_of} date={new Date(admissions.as_of).toUTCString().slice(5, 16)} />.
+  </>
+);
 
 const grades: GradeName[] = ["Entitlement", "Certificate", "Interest", "Ungraded"];
 

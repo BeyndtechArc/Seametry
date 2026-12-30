@@ -149,6 +149,9 @@ test("How it works lets a reader run the Hall's arithmetic, a frozen leg and any
   await freeze.getByRole("checkbox", { name: "NVDAx" }).uncheck();
   await expect(freeze.getByRole("region", { name: "The obvious redemption" }).getByText("Reverts", { exact: true })).toHaveCount(0);
 
+  // The page is built once, so the browser adds the evidence's age to its date.
+  await expect(page.getByRole("figure", { name: "What each Grade means" })).toContainText(/decisions resolved at \d+ \w+ \d{4} \(\d+d ago\)\./);
+
   // Any captured instrument's record, as the policy engine wrote it.
   const explorer = page.getByRole("figure", { name: "Read any captured instrument" });
   await explorer.getByRole("combobox").selectOption("IREN");

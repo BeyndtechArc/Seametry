@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Grade, Stamp, type GradeName } from "@seametry/ui";
 import styles from "./artifacts.module.css";
 
@@ -20,7 +20,7 @@ export type ExplorerInstrument = {
 const stampKind = (decision: string) => (decision === "BLOCK" ? "block" : decision === "WARN" ? "warn" : "allow");
 
 /** One instrument's assay record, as the policy engine wrote it. */
-export function InstrumentPicker({ instruments, provenance, initial }: { instruments: ExplorerInstrument[]; provenance: string; initial: string }) {
+export function InstrumentPicker({ instruments, provenance, initial }: { instruments: ExplorerInstrument[]; provenance: ReactNode; initial: string }) {
   const [symbol, setSymbol] = useState(initial);
   const chosen = instruments.find((instrument) => instrument.symbol === symbol) ?? instruments[0];
   const blocking = chosen.reasons.find((reason) => reason.severity === "BLOCK");
