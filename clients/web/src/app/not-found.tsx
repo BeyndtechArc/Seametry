@@ -1,10 +1,8 @@
-import { connection } from "next/server";
 import { RouteAction, TextAction } from "@seametry/ui";
 import { PublicShell } from "./public-shell";
 import styles from "./site.module.css";
 
-export default async function NotFound() {
-  await connection();
+export default function NotFound() {
   return (
     <PublicShell>
       <header className={styles.storyHero}>

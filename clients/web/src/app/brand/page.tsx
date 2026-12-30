@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { RouteAction, TextAction } from "@seametry/ui";
 import { allAssets, banners, colours, descriptor, icons, kitArchive, lockups, marks, spacing, stackedLockups, svgFile, wordmarks } from "@/lib/brand-kit.mjs";
 import { PublicShell, SectionHeading } from "../public-shell";
@@ -13,9 +12,7 @@ export const metadata: Metadata = {
 
 const fileCount = allAssets.reduce((count, asset) => count + 1 + asset.pngSizes.length, 0);
 
-export default async function BrandPage() {
-  await connection();
-
+export default function BrandPage() {
   return (
     <PublicShell>
       <header className={styles.hero}>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { ClaimLine, LotMark, TextAction } from "@seametry/ui";
 import { logoOf } from "@/lib/instrument-identity";
 import { theExit } from "@/lib/papers/the-exit";
@@ -17,8 +16,7 @@ function list(items: string[]) {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-export default async function TheExitPage() {
-  await connection();
+export default function TheExitPage() {
   const [firstSplit, ...otherSplits] = survey.splits;
   return (
     <article className={styles.paper}>

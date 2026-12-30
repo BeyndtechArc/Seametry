@@ -72,7 +72,7 @@ function InspectHallProgram() {
 }
 
 // MDX links inside the app resolve through next/link so a page change keeps
-// the nonce-bearing document it was served in; anything else opens apart.
+// the document, and the policy, it was served in; anything else opens apart.
 export const mdxComponents = {
   a: ({ href = "", ...props }: ComponentProps<"a">) =>
     href.startsWith("/") || href.startsWith("#") ? <Link href={href} {...props} /> : <a href={href} rel="noreferrer" target="_blank" {...props} />,

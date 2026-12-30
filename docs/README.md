@@ -1,6 +1,6 @@
 # Documentation
 
-**Last substantive change:** 11 October 2026.
+**Last substantive change:** 30 December 2026.
 
 ---
 
@@ -91,6 +91,7 @@ Literal names live in code and in every external contract.
 
 | Document | What it is |
 |---|---|
+| [decisions/2026-12-30-built-public-pages.md](decisions/2026-12-30-built-public-pages.md) | Why the public pages stopped rendering per request: built once under a policy of script hashes, the nonce kept for pages with signed-in state or live data, and why that takes two builds |
 | [decisions/2026-10-18-hall-pre-audit-fixes.md](decisions/2026-10-18-hall-pre-audit-fixes.md) | The Hall's own pre-audit review: transfer-hook accounts never carried, a free strike after a total seizure, dust donations postponing vesting; what each meant in plain words and how it was fixed |
 | [decisions/2026-10-16-activity-record.md](decisions/2026-10-16-activity-record.md) | Why Seametry began recording quotes, refusals, legs and funnel steps by wallet in Execution's schema, the three sources a row can have, and why a Vercel-reachable database, third-party analytics and page-view tracking were rejected |
 | [decisions/2026-10-11-reference-market-data.md](decisions/2026-10-11-reference-market-data.md) | Why an oracle-free, fixed-notional Jupiter quote history replaces the Pyth adapter; the Hall remains price-blind and execution requires fresh simulation |

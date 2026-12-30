@@ -1,31 +1,64 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Every route this app serves. Phase 6 adds real pages; each one joins this
-// list, since a route the design skill ships without also joining this test
-// is a route whose CSP compliance was assumed, not checked. Every route must
-// also call connection() (see src/app/page.tsx) so its nonce is fresh per
-// request rather than baked in at build time.
-const routes = [
-  "/",
+// Every route this app serves, in the two halves src/lib/content-security-policy.ts
+// draws. Phase 6 adds real pages; each one joins a list here, since a route
+// the design skill ships without also joining this test is a route whose CSP
+// compliance was assumed, not checked. tests/proxy-matcher.spec.ts fails for
+// a page in neither half.
+const perRequestRoutes = [
   "/app",
   "/app/allocation",
   "/app/alloys",
   "/app/alloys/storm",
   "/app/alloys/6BD6PprLyhiLeXKTAiLRA2hyMwUqMzpQPzftabQuduQ",
+  "/app/baskets",
+  "/app/baskets/build",
   "/app/compose",
   "/app/instruments",
   "/app/instruments/XsTockMint111111111111111111111111111111111",
+  "/app/positions",
+  "/docs/the-key",
+  "/patterns",
+  "/sign-in",
+  "/unsubscribe",
+];
+
+const builtRoutes = [
+  "/",
   "/brand",
   "/docs",
   "/docs/how-it-works",
   "/docs/papers/the-exit",
-  "/docs/the-key",
-  "/patterns",
-  "/sign-in",
+  "/feedback",
+  "/privacy-policy",
+  "/research",
+  "/research/basket-capacity",
+  "/terms",
+  "/thesis",
 ];
+
+const directives = (policy: string) => Object.fromEntries(policy.split("; ").map((directive) => [directive.split(" ")[0], directive.split(" ").slice(1)]));
+
+/** The hash of each inline script in a page, computed from the page as served. */
+function inlineScriptHashes(html: string) {
+  const scripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, script]) => script);
+  return [...new Set(scripts.map((script) => `'sha256-${createHash("sha256").update(script).digest("base64")}'`))];
+}
+
+function expectSharedHeaders(headers: Record<string, string>) {
+  const policy = headers["content-security-policy"] ?? "";
+  expect(policy).toContain("default-src 'self'");
+  expect(policy).toContain("object-src 'none'");
+  expect(policy).toContain("base-uri 'none'");
+  expect(policy).toContain("frame-ancestors 'none'");
+  expect(policy).not.toContain("'unsafe-inline'");
+  expect(policy).not.toContain("'unsafe-eval'");
+  expect(headers["referrer-policy"]).toBe("no-referrer");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+}
 
 test("a shared link previews with the meta flyer, served from this app", async ({ page, request }) => {
   await page.goto("/");
@@ -63,34 +96,110 @@ test("an unknown route returns the house 404 under the application policy", asyn
 
   expect(response?.status()).toBe(404);
   expect(policy).toContain("default-src 'self'");
-  expect(policy).toMatch(/'nonce-[^']+'/);
+  expect(directives(policy)["script-src"]).toEqual(["'self'", ...inlineScriptHashes(await response!.text())]);
   expect(violations).toEqual([]);
   expect(pageErrors).toEqual([]);
   await expect(page.getByRole("heading", { level: 1, name: "That route is not in the register." })).toBeVisible();
 });
 
-for (const route of routes) {
-  test(`${route} sends the required security headers, with a fresh nonce`, async ({ page }) => {
-    const first = await page.goto(route);
-    const firstCsp = first?.headers()["content-security-policy"] ?? "";
+for (const route of perRequestRoutes) {
+  test(`${route} sends the required security headers, with a fresh nonce`, async ({ request }) => {
+    const first = await request.get(route);
+    expectSharedHeaders(first.headers());
+    const firstCsp = first.headers()["content-security-policy"];
     const firstNonce = firstCsp.match(/'nonce-([^']+)'/)?.[1];
     expect(firstNonce, "a nonce must be present in script-src").toBeTruthy();
-
-    expect(firstCsp).toContain("default-src 'self'");
     expect(firstCsp).toContain("'strict-dynamic'");
-    expect(firstCsp).toContain("object-src 'none'");
-    expect(firstCsp).toContain("base-uri 'none'");
-    expect(firstCsp).toContain("frame-ancestors 'none'");
-    expect(firstCsp).not.toContain("'unsafe-inline'");
+    expect(first.headers()["cache-control"]).toContain("no-store");
 
-    expect(first?.headers()["referrer-policy"]).toBe("no-referrer");
-    expect(first?.headers()["x-content-type-options"]).toBe("nosniff");
-
-    const second = await page.goto(route);
-    const secondNonce = (second?.headers()["content-security-policy"] ?? "").match(/'nonce-([^']+)'/)?.[1];
+    const second = await request.get(route);
+    const secondNonce = (second.headers()["content-security-policy"] ?? "").match(/'nonce-([^']+)'/)?.[1];
     expect(secondNonce, "two requests must not share a nonce").not.toBe(firstNonce);
   });
+}
 
+for (const route of builtRoutes) {
+  test(`${route} is built once, under a policy naming exactly its own inline scripts`, async ({ request }) => {
+    const response = await request.get(route);
+    expect(response.status()).toBe(200);
+    expectSharedHeaders(response.headers());
+    const policy = response.headers()["content-security-policy"];
+    const hashes = inlineScriptHashes(await response.text());
+    expect(hashes.length).toBeGreaterThan(0);
+    expect(directives(policy)["script-src"].sort()).toEqual(["'self'", ...hashes].sort());
+    expect(directives(policy)["style-src"]).toEqual(["'self'"]);
+    // Every visitor gets the same header, so a nonce here would admit anything.
+    expect(policy).not.toContain("'nonce-");
+    expect(response.headers()["cache-control"]).toContain("s-maxage=");
+  });
+}
+
+for (const address of ["/no-such-page", "/docs/no-such-page", "/app/no-such-page", "/admin/no-such-page"]) {
+  test(`${address} is answered by the built 404, under that page's own hashes`, async ({ request }) => {
+    const response = await request.get(address);
+    expect(response.status()).toBe(404);
+    expectSharedHeaders(response.headers());
+    expect(directives(response.headers()["content-security-policy"])["script-src"].sort()).toEqual(["'self'", ...inlineScriptHashes(await response.text())].sort());
+  });
+}
+
+test("robots.txt lets crawlers read the site, keeps them off the API, and does not name the Admin", async ({ request }) => {
+  const response = await request.get("/robots.txt");
+  expect(response.status()).toBe(200);
+  const rules = (await response.text()).trim().split("\n");
+  expect(rules).toEqual(["User-Agent: *", "Allow: /", "Disallow: /api/", "Disallow: /sign-in"]);
+});
+
+// A link can move between the two halves without a new document, so the page
+// opened first supplies the policy for every page read after it.
+async function watched(page: Page) {
+  const errors: string[] = [];
+  const documents: string[] = [];
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("request", (request) => { if (request.isNavigationRequest()) documents.push(new URL(request.url()).pathname); });
+  await page.addInitScript(() => localStorage.setItem("seametry-theme-v1", "dark"));
+  const reads = async (path: string, heading: string) => {
+    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    expect(await page.evaluate(() => [...document.fonts].some((font) => font.status === "loaded"))).toBe(true);
+    expect(errors, `console and page errors by ${path}`).toEqual([]);
+  };
+  return { documents, reads };
+}
+
+test("a visit opened in the app reads the built pages and returns, with nothing refused", async ({ page }) => {
+  const { documents, reads } = await watched(page);
+  await page.goto("/app/positions", { waitUntil: "networkidle" });
+  await page.getByRole("navigation", { name: "Reading" }).getByRole("link", { name: "How it works" }).click();
+  await reads("/docs/how-it-works", "How it works");
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Home" }).click();
+  await reads("/", "Open AP ETFs");
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/app\/positions$/);
+  await expect(page.getByRole("navigation", { name: "Product", exact: true })).toBeVisible();
+  expect(documents, "every step stayed in the first document").toEqual(["/app/positions"]);
+  await page.getByRole("navigation", { name: "Reading" }).getByRole("link", { name: "How it works" }).click();
+  await reads("/docs/how-it-works", "How it works");
+});
+
+test("a visit opened on a built page reads a per-request page, then opens the app, with nothing refused", async ({ page }) => {
+  const { documents, reads } = await watched(page);
+  await page.goto("/docs/how-it-works", { waitUntil: "networkidle" });
+  await page.getByRole("navigation", { name: "Docs" }).getByRole("link", { name: "The Key" }).click();
+  await reads("/docs/the-key", "The Key");
+  expect(documents).toEqual(["/docs/how-it-works"]);
+  await page.getByRole("banner").getByRole("link", { name: "Open app" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("banner").locator("summary", { hasText: "Sign in" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Reading" }).getByRole("link", { name: "How it works" }).click();
+  await reads("/docs/how-it-works", "How it works");
+});
+
+for (const route of [...perRequestRoutes, ...builtRoutes]) {
   test(`${route} loads with no CSP violation and no console error`, async ({ page }) => {
     const violations: string[] = [];
     const consoleErrors: string[] = [];

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
 import { themeBootScript, themeColor } from "@seametry/ui/theme-boot";
 import "@seametry/ui/tokens.css";
 import "./globals.css";
@@ -36,9 +35,7 @@ export const metadata: Metadata = {
 // rewrite this meta when the page is dark.
 export const viewport: Viewport = { themeColor: themeColor.light };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // The CSP admits inline script only with this request's nonce (src/proxy.ts).
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
@@ -50,7 +47,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sentient.variable} ${switzer.variable} ${fragmentMono.variable}`}
     >
       <head>
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        {/* No nonce: both policies admit it by its hash, so this layout reads no request and public pages can be built once (src/proxy.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body>
         <FirstTouchSignal />

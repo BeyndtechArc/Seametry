@@ -190,10 +190,10 @@ token source. The stylesheet states no colour of its own, and
 **Where it is built.** The Explorer stays its own separately deployed static
 site, generated as HTML by `server/cmd/explorer`, deliberately not folded
 into the Next.js app that holds the Terminal and the business pages
-(`SITE.md`, `TERMINAL.md`). That app was never going to be static, wallet
-connections and live data both need a request in hand, so it uses a
-per-request CSP nonce, which only a real page-serving process can supply. The
-Explorer has no such need and keeps the stricter, simpler policy a static
+(`SITE.md`, `TERMINAL.md`). That app's wallet connections and live data need a
+request in hand and a per-request CSP nonce, which only a real page-serving
+process can supply, and React writes inline scripts into even its built pages.
+The Explorer has neither and keeps the stricter, simpler policy a static
 site can hold, on its own host, at its own subdomain: settled in
 `../decisions/2026-09-27-web-app-and-payments.md` after the two were
 briefly built as one and found to fight each other on exactly this point.

@@ -16,9 +16,9 @@ const primaryLinks: Array<{ id: PublicDestination; label: string; href: string }
   { id: "thesis", label: "Thesis", href: "/thesis" },
 ];
 
-// Every public route answers `private, no-store` with a nonce minted per
-// request, so a prefetched payload is never reused. A prefetch here would buy
-// a render and throw it away, so the rail reads a page only when it is chosen.
+// These pages are built once and answered from the CDN, so choosing one is
+// quick without a prefetch, and prefetching them all would add a request per
+// link to every visit. The rail reads a page only when it is chosen.
 
 export function HouseRail({ current }: { current?: PublicDestination }) {
   const [scrolled, setScrolled] = useState(false);

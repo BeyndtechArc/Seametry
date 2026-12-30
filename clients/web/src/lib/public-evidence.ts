@@ -1,5 +1,5 @@
 import transcript from "../../../../shared/evidence/hall-demo/transcript-devnet.json";
-import { relativeEvidenceAge, stormFixture } from "./storm-fixture";
+import { stormFixture } from "./storm-fixture";
 
 const freezeScenario = transcript.scenarios.find((scenario) => scenario.id === "freeze");
 
@@ -23,7 +23,3 @@ export const publicIncident = {
     signature: "signature" in step ? step.signature : undefined,
   })),
 } as const;
-
-export function publicIncidentAge() {
-  return relativeEvidenceAge(publicIncident.observedAt);
-}
