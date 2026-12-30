@@ -1,8 +1,9 @@
 # clients/mobile
 
 The Seametry app for iOS and Android, built with Expo 57 and expo-router.
-The first screen is the Allocation (Choose, then Buy), the same flow as the
-web app's `/app/allocation`. Requirements live in `docs/prd/MOBILE.md`; every
+A new visitor gets the first run, five drawn scenes, and then Today. "Check a
+stock" there opens the Allocation (Choose, then Buy) at `/allocation`, the
+same flow as the web app's `/app/allocation`. Requirements live in `docs/prd/MOBILE.md`; every
 design decision lives in `.claude/skills/seametry-design/`.
 
 ## What it owns, and what it borrows
@@ -20,6 +21,18 @@ watches both and `tsconfig.json` names them `@shared/tokens` and `@shared/amount
 This package is its own npm project, outside the root workspace: Expo 57
 pins React 19.2.3 and the web app runs 19.3.0, and sharing one workspace
 would let the app resolve the web app's React. Install here, not at the root.
+
+## The drawings
+
+`src/engraving/` draws the first run and Today's water with one fragment shader
+on `expo-gl`. `shader.ts` is the drawing, `press.ts` prints it, `first-run.ts`
+and `tide.ts` decide what moves, and `water.ts` repeats the river's depth so the
+labels land on it. The files in `assets/engraving/` are measurements, not
+pictures: `hand-*` is one modelled hand as depth and light, and `lift-*` its
+first finger raised in twelve steps, each with the shadow it casts.
+Resaving them through an image editor breaks them.
+
+Every figure on those screens is a sample. None reaches an order.
 
 ## Run it
 
@@ -48,5 +61,6 @@ Signing needs two things only Storm can provide:
 - `ios/` and `android/` are generated from `app.json` and never edited by
   hand.
 - Before calling a change done: `npx tsc --noEmit` and `npx expo-doctor`.
+  For the first run or Today, also `node tests/first-run.mjs`, which says how at its top.
 - Expo changes between SDKs: check the API against
   `https://docs.expo.dev/versions/v57.0.0/` rather than memory.

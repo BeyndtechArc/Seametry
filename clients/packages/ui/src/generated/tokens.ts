@@ -36,6 +36,35 @@ export const theme = {
     "figure": {
       "frozen": "#B84C40"
     },
+    "engraving": {
+      "paper": "#F9FAF4",
+      "ink": "#13170E",
+      "acid": "#B4D923",
+      "acidPressed": "#A5C91A",
+      "inkPressed": "#2B3220",
+      "lilac": "#C4B7F7",
+      "bone": "#ECEEE4",
+      "stone": "#0C0E0A",
+      "iron": "#D9543B",
+      "quiet": {
+        "paper": "#4C5546",
+        "stone": "#A3A99A",
+        "lilac": "#35305A",
+        "acid": "#33400A",
+        "ink": "#A9AF9F"
+      },
+      "tray": {
+        "paper": "#D5D9CB",
+        "stone": "#282D20",
+        "lilac": "#A999E9",
+        "acid": "#99BA18",
+        "ink": "#2B3222"
+      },
+      "rule": {
+        "paper": "#CDD2C3",
+        "stone": "#31362C"
+      }
+    },
     "feature": {
       "ground": "#171C03",
       "sheet": "#1F2507",
@@ -81,6 +110,35 @@ export const theme = {
     },
     "figure": {
       "frozen": "#A3433A"
+    },
+    "engraving": {
+      "paper": "#F9FAF4",
+      "ink": "#13170E",
+      "acid": "#B4D923",
+      "acidPressed": "#A5C91A",
+      "inkPressed": "#2B3220",
+      "lilac": "#C4B7F7",
+      "bone": "#ECEEE4",
+      "stone": "#0C0E0A",
+      "iron": "#D9543B",
+      "quiet": {
+        "paper": "#4C5546",
+        "stone": "#A3A99A",
+        "lilac": "#35305A",
+        "acid": "#33400A",
+        "ink": "#A9AF9F"
+      },
+      "tray": {
+        "paper": "#D5D9CB",
+        "stone": "#282D20",
+        "lilac": "#A999E9",
+        "acid": "#99BA18",
+        "ink": "#2B3222"
+      },
+      "rule": {
+        "paper": "#CDD2C3",
+        "stone": "#31362C"
+      }
     },
     "feature": {
       "ground": "#B8C56A",

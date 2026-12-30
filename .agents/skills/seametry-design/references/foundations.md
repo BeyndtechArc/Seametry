@@ -244,7 +244,7 @@ Depth also comes from occlusion (a sheet covering and scaling back content) and 
 
 ## 8. Motion and haptics
 
-Motion answers a person's action or marks a ceremony. Nothing moves on its own otherwise, with three named exceptions on the landing: the hero instrument's tour; the Opened Alloy's orbit, which turns one leg at a time to the card that opens it and holds while it is read, offscreen, or under reduced motion; and the Basket marquee, whose two rows loop, hold while pointed at or focused, and stop under reduced motion (Storm, 24 October 2026).
+Motion answers a person's action or marks a ceremony. Nothing moves on its own otherwise, with three named exceptions on the landing: the hero instrument's tour; the Opened Alloy's orbit, which turns one leg at a time to the card that opens it and holds while it is read, offscreen, or under reduced motion; and the Basket marquee, whose two rows loop, hold while pointed at or focused, and stop under reduced motion (Storm, 24 October 2026). On mobile the First run's drawings play once on arrival, then stir while nobody touches them: the hand's first finger up to eight times, the spirit level up to six, the others up to three. They rest after that, and under reduced motion (Storm, 26 December 2026).
 
 | Moment | Spec |
 |---|---|
@@ -255,7 +255,7 @@ Motion answers a person's action or marks a ceremony. Nothing moves on its own o
 | The Melt | constituent rows separate over `duration.sheet`; a held-back leg does not move |
 | The Seal | seal glyph fills once over `duration.seal`; no haptic |
 
-Libraries: GSAP on web, Reanimated and Skia on mobile. No other animation library. Every animation has a `prefers-reduced-motion` path that lands the final state instantly.
+Libraries: GSAP on web, Reanimated and Skia on mobile. No other animation library. The mobile engravings are one fragment shader on expo-gl, which moves by its own uniforms. Every animation has a `prefers-reduced-motion` path that lands the final state instantly.
 
 Haptics (mobile): selection on scrub boundaries; light impact on a refreshed quote; warning notification on a material requote; heavy impact per Strike punch; success notification on settlement.
 

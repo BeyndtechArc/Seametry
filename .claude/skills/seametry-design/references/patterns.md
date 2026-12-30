@@ -117,6 +117,16 @@ A still page. The program ID, the upgrade authority, the transaction that made i
 
 ## 3. Mobile templates
 
+### First run
+
+```
+Drawing, full screen
+Title, two lines; sentence, two lines (the river: one order, what it takes, its meter)
+Soft button; Skip
+```
+
+Shown once, before Today.
+
 ### Today
 
 ```
@@ -125,6 +135,8 @@ Carousel: Needs a look (n), small cards, one statement and one detail
 Holdings: alloys and allocations as rows, provenance dot where evidence is weak
 Floating tab bar: Today, Catalogue, Activity
 ```
+
+Until a portfolio can be read, Today shows the Water, an empty basket and one Soft button that opens the Allocation.
 
 ### Lot
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { colors, fontSize, size, space } from "@/theme";
+import { colors, engraving, font, fontSize, radius, size, space } from "@/theme";
 
 // Native counterparts of components.md's Key, Route action and Quiet action:
 // cornerless plates, green only on what can be pressed, and the label a verb
@@ -31,6 +31,27 @@ export function ContinueButton({ children, onPress, disabled }: Press) {
   );
 }
 
+/**
+ * components.md, Soft button: the one action on a drawn screen. It spans the
+ * width and carries no mark, because the drawing above it is already busy
+ * (Storm, 26 December 2026). The green stands on the text margin and the tray
+ * hangs outside it, so the edge that is seen and the edge that is read agree.
+ */
+export function SoftButton({ children, onPress, ground = "paper" }: { children: ReactNode; onPress: () => void; ground?: keyof typeof engraving.tray }) {
+  const onAcid = ground === "acid";
+  return (
+    <View style={[styles.softTray, { backgroundColor: engraving.tray[ground] }]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.softTarget}>
+        {({ pressed }) => (
+          <View style={[styles.soft, { backgroundColor: onAcid ? (pressed ? engraving.inkPressed : engraving.ink) : pressed ? engraving.acidPressed : engraving.acid }, pressed ? styles.softPressed : null]}>
+            <Text style={[styles.softLabel, { color: onAcid ? engraving.acid : engraving.ink }]}>{children}</Text>
+          </View>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
 /** components.md, Quiet action: a secondary move, never green. */
 export function QuietButton({ children, onPress, disabled }: Press) {
   return (
@@ -42,6 +63,11 @@ export function QuietButton({ children, onPress, disabled }: Press) {
 }
 
 const styles = StyleSheet.create({
+  softTray: { marginHorizontal: -radius.lip, padding: radius.lip, borderRadius: radius.soft + radius.lip },
+  softTarget: { height: 52 },
+  soft: { flex: 1, borderRadius: radius.soft, alignItems: "center", justifyContent: "center" },
+  softPressed: { margin: 2.5, borderRadius: radius.soft - 2.5 },
+  softLabel: { fontFamily: font.drawnUiMedium, fontSize: fontSize.lead, letterSpacing: -0.17 },
   tray: { padding: size.tray, backgroundColor: colors.surface.tray },
   plate: { minHeight: size.key, justifyContent: "center", paddingHorizontal: space[6], backgroundColor: colors.accent.touch },
   platePressed: { backgroundColor: colors.accent.touchPressed },

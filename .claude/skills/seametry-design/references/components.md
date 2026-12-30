@@ -673,3 +673,24 @@ Mobile: Today, Lot, Order sheet, Hallmark, Claims, Activity, Settings, About.
 **States:** loading, stationary, playing, recording, blocked, missing input and rejected file.
 **Data:** observed or supplied session limits and example or edited weights.
 **Rules:** one order per holding, no off-hours net limits. Preserve the dated source on export.
+
+### First run
+**Answers:** what does Seametry check before I sign?
+**Anatomy:** a full-screen drawing; a title of two lines and a sentence of two lines, both broken by hand; one Soft button; Skip. The river has no title: one large order, what it takes, and a meter to change it.
+**Identity:** engraved lines on five grounds (paper, lilac, acid, ink, paper), from the `engraving` tokens. A hand on a share, three plumb bobs, a river, a cut bar, a spirit level. One word in each title acts out what it says.
+**States:** drawing loading (an early press is kept), drawing failed, playing, at rest, touched, reduced motion.
+**Data:** samples only, written into the sentences and the drawings. No request leaves the phone.
+**Rules:** every scene plays by itself and its action is ready from the first moment. Touching a picture answers, and is never required. A title's second line runs a little past its first; the sentence under it ends on its shorter line. Only the first finger of the hand moves. A still picture stirs a few times, then rests. Sounds follow the silent switch (Storm, 26 December 2026).
+
+### Soft button
+**Answers:** what is the one thing to do on a drawn screen?
+**Anatomy:** a filled plate with a 14px corner in a tray 6px wider on every side; the label centred, no icon.
+**States:** default, pressed (the plate sinks evenly and the tray shows more), on an acid ground (ink plate, acid label).
+**Rules:** first run and Today only. It spans the width, the plate stands on the text margin and the tray hangs outside it. It carries nothing but its label, because the drawing above it is already busy (Storm, 26 December 2026).
+
+### Water
+**Answers:** how much can move at once, now and over the next days?
+**Anatomy:** the session's name, a sentence saying why, the river with its soundings, a strip of the hours ahead, one reading in words, its source.
+**States:** low, rising, high, falling; at this moment, at a chosen hour; drawing failed, where the reading stands alone.
+**Data:** sample depth over the US market's real hours until measured depth is connected. The source line says which.
+**Rules:** the figure at the narrows and the reading below always come from the same number. Never shown without its source line.
