@@ -32,20 +32,31 @@ deployment, enter the same values in Project Settings > Environment Variables.
 ```bash
 npx tsc --noEmit                                          # from clients/web
 npx eslint .                                               # from clients/web
-npx next build                                              # from clients/web
+npm run build                                               # from clients/web
 npx playwright test                                        # from clients/web; proves the CSP holds in a real browser
 node .claude/skills/seametry-design/scripts/design-lint.mjs clients/web   # from the repository root
 ```
 
 ## The Content-Security-Policy
 
-Set in `src/proxy.ts`, a fresh nonce per request, no `'unsafe-inline'`. Every
-route calls `connection()` (see `src/app/page.tsx`) to force dynamic
-rendering; without it, the nonce is baked into a statically prerendered page
-and reused on every request, which is not a nonce. `tests/csp.spec.ts`
-checks this against a real, running build in headless Chromium, not by
-reading the header value in isolation: it is what caught the inline
-hydration script problem in the first place.
+Two policies in `src/lib/content-security-policy.ts`, neither with
+`'unsafe-inline'` (`docs/decisions/2026-12-30-built-public-pages.md`):
+
+- **A page rendered per request** (`/app`, `/admin`, `/sign-in`,
+  `/unsubscribe`, `/docs/the-key`, `/patterns`) gets a fresh nonce from
+  `src/proxy.ts`. It must call `connection()` or read the request; without
+  that, the nonce would be baked into a built page and shared by every visitor.
+- **Every other page is built once.** Its header, set in `next.config.ts`,
+  names the hash of each inline script in it. `npm run build` therefore builds
+  twice (`scripts/build.mjs`), and fails if the hashes do not match the pages.
+  Deploy with `npm run build`, never a lone `next build`.
+
+A new page under `/app` or `/admin`, or any other that needs a request, joins
+`perRequestPaths` and the matcher in `src/proxy.ts`;
+`tests/proxy-matcher.spec.ts` fails until it does. `tests/csp.spec.ts` checks
+both policies against a real, running build in headless Chromium, not by
+reading the header value in isolation: it is what caught the inline hydration
+script problem in the first place.
 
 ## Fonts
 

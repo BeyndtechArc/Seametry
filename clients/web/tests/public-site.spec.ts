@@ -359,9 +359,8 @@ test("the public rail carries reading pages and one way into the app", async ({ 
   await expect(page.getByRole("button", { name: "Use dark mode" })).toBeVisible();
 });
 
-// Every public document answers `private, no-store` with a nonce minted per
-// request, so a prefetched payload can never be served again. A prefetch on the
-// rail is a render whose result is thrown away.
+// The rail's pages are built once and answered from the CDN, so a prefetch
+// saves little and costs every visit one request per link on the rail.
 const speculativeReads = (page: Page) => {
   const paths: string[] = [];
   page.on("request", (request) => {

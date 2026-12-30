@@ -18,9 +18,12 @@ notes across the product, and could disagree.
 - **Content pipeline only from Fumadocs** (`fumadocs-core`, `fumadocs-mdx`, MIT,
   pinned exactly to releases at least two weeks old when adopted). Every visible
   element is drawn by `@seametry/ui` and tokens. A packaged docs theme writes
-  inline `style` attributes, which the per-request nonce policy in
-  `clients/web/src/proxy.ts` refuses; `tests/csp.spec.ts` covers every docs
-  route so that stays true.
+  inline `style` attributes, which the policies in
+  `clients/web/src/lib/content-security-policy.ts` refuse; `tests/csp.spec.ts`
+  covers every docs route so that stays true.
+- **Built once, except The Key.** A docs page is rendered at build time and
+  served from the CDN. The Key reads devnet as it is opened, so it is rendered
+  per request (`../decisions/2026-12-30-built-public-pages.md`).
 - **Pages are MDX** under `clients/web/content/docs`, with the tree in
   `meta.json`. A page whose sentences interpolate evidence stays a TypeScript
   route inside the docs layout and joins the tree as a link entry, so no

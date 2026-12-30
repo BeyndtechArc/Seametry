@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { ProofStrip, QuietLink, RouteAction } from "@seametry/ui";
 import { MechanismPlate } from "@seametry/ui/plates";
 import { Discs } from "./components/figures/discs/discs";
@@ -24,8 +23,7 @@ const changes = [
   ["claims", "Melt", "Held legs remain claims.", "A Melt records the holder's entitlement before any constituent is delivered."],
 ] as const;
 
-export default async function Home() {
-  await connection();
+export default function Home() {
   return (
     <PublicShell current="home">
       <section className={styles.hero} aria-labelledby="home-title">

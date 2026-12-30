@@ -1,9 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
 // A real browser, not an assumption: docs/prd/EXPLORER.md section 8 requires
-// the Content-Security-Policy in next.config.ts to hold, and Next's own docs
-// do not say whether experimental.sri alone satisfies script-src 'self' for
-// the inline hydration script every App Router page emits. This starts the
+// the Content-Security-Policy to hold, and experimental.sri alone does not
+// satisfy script-src 'self' for the inline hydration script every App Router
+// page emits. This starts the
 // production build and checks every route against the real policy.
 export default defineConfig({
   testDir: "./tests",
@@ -24,7 +24,8 @@ export default defineConfig({
       command: "npm run build && npm run start -- -p 3847",
       url: "http://localhost:3847",
       reuseExistingServer: false,
-      timeout: 120_000,
+      // npm run build builds the app twice (scripts/build.mjs).
+      timeout: 240_000,
       // Jupiter is the fixture too: a placeholder key so Compose quotes,
       // answered offline by tests/terminal-api-fixture.mjs. Values set here
       // win over .env.local, so a local run and CI quote identically.

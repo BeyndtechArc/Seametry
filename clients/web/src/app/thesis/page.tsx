@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { ClaimLine, Stamp } from "@seametry/ui";
 import { PublicShell, SectionHeading } from "../public-shell";
 import styles from "../site.module.css";
@@ -9,9 +8,7 @@ export const metadata: Metadata = {
   description: "Why Seametry opens the creation and redemption loop for tokenized-equity baskets, and how price, NAV, claims and execution fit together.",
 };
 
-export default async function ThesisPage() {
-  await connection();
-
+export default function ThesisPage() {
   return (
     <PublicShell current="thesis">
       <header className={styles.storyHero}>

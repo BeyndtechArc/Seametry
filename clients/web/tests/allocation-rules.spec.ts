@@ -346,13 +346,13 @@ test("search moves the view, filters shape the plan, and both count what they hi
   await expect(rows.first().getByText("Warn", { exact: true })).toHaveCount(0);
 });
 
-test("a mirrored SVG logo is drawn on its row and served under the script policy", async ({ page, request }) => {
+test("a mirrored SVG logo is drawn on its row and served under a policy that runs nothing", async ({ page, request }) => {
   const path = "/instruments/SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb.svg";
   const served = await request.get(path);
   expect(served.headers()["content-type"]).toContain("image/svg+xml");
   // The mirror refuses script in an SVG; this policy is the second guard,
   // for anyone who opens the file directly rather than through an img.
-  expect(served.headers()["content-security-policy"]).toContain("script-src 'self' 'nonce-");
+  expect(served.headers()["content-security-policy"]).toBe("default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
   await page.goto("/app/allocation");
   const row = page.getByRole("main").locator('[aria-label="Choose the constituents"] > ul > li').filter({ has: page.getByText("SPCX", { exact: true }) });
   await expect(row.locator(`img[src="${path}"]`)).toBeVisible();

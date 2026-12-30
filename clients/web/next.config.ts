@@ -1,15 +1,48 @@
 import type { NextConfig } from "next";
 import { createMDX } from "fumadocs-mdx/next";
+import { readFileSync } from "node:fs";
+import { builtPagePolicy, perRequestPaths, svgPolicy } from "./src/lib/content-security-policy";
 
-// Document CSP stays in proxy.ts because its nonce belongs to one request.
-// Static headers apply here so assets and API responses can bypass the proxy.
+const contentSecurityPolicy = (value: string) => [{ key: "Content-Security-Policy", value }];
+
+/**
+ * The policy of every page built once. scripts/build.mjs builds twice and
+ * names the file of script hashes for the second; a lone `next build` has
+ * none, and its built pages refuse their own inline scripts, so a deployment
+ * must not come from one.
+ */
+function builtPageHeaders() {
+  // next dev renders every page per request with scripts no build has hashed.
+  if (process.env.NODE_ENV === "development") return [];
+  if (process.env.VERCEL && !process.env.SEAMETRY_BUILD_ID) {
+    throw new Error("Deploy with `npm run build`, not `next build`: the built pages' Content-Security-Policy needs the script hashes scripts/build.mjs collects.");
+  }
+  const file = process.env.SEAMETRY_SCRIPT_HASHES;
+  const { "/_not-found": notFound = [], ...pages }: Record<string, string[]> = file ? JSON.parse(readFileSync(file, "utf8")) : {};
+  return [
+    // Any address no page answers gets the built 404, so its policy is the
+    // default. A later rule for the same header replaces an earlier one.
+    { source: `/((?!(?:${perRequestPaths})/?$|api(?:/|$)|_next/).*)`, headers: contentSecurityPolicy(builtPagePolicy(notFound)) },
+    ...Object.entries(pages).map(([source, hashes]) => ({ source, headers: contentSecurityPolicy(builtPagePolicy(hashes)) })),
+  ];
+}
+
+// A page rendered per request gets its policy in src/proxy.ts, because its
+// nonce belongs to one request. Everything else is set here, so built pages,
+// assets and API responses can bypass the proxy.
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Next's own random id when nothing is set (scripts/build.mjs sets it).
+  generateBuildId: () => process.env.SEAMETRY_BUILD_ID || null,
   async headers() {
-    return [{ source: "/(.*)", headers: [
-      { key: "Referrer-Policy", value: "no-referrer" },
-      { key: "X-Content-Type-Options", value: "nosniff" },
-    ] }];
+    return [
+      { source: "/(.*)", headers: [
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+      ] },
+      ...builtPageHeaders(),
+      { source: "/(.*).svg", headers: contentSecurityPolicy(svgPolicy) },
+    ];
   },
   // The product moved into the App shell at /app on 30 September 2026. Links
   // already shared keep working. Temporary (307), not permanent: a 308 is
@@ -43,5 +76,5 @@ const nextConfig: NextConfig = {
 // Compiles the MDX under content/docs at build time (.plan/docs-site.plan.md).
 // Only the content pipeline comes from Fumadocs; every element on a docs page
 // is drawn by @seametry/ui, because a packaged docs theme writes inline style
-// attributes the nonce policy in proxy.ts refuses.
+// attributes the policies in src/lib/content-security-policy.ts refuse.
 export default createMDX()(nextConfig);

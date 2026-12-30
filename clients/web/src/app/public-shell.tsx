@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { Digest, RegisterFooter, Rule } from "@seametry/ui";
 import { ThemeChoice } from "@seametry/ui/theme-control";
-import { publicIncident, publicIncidentAge } from "@/lib/public-evidence";
+import { publicIncident } from "@/lib/public-evidence";
 import { FooterScene } from "./components/footer/footer-scene";
 import { ClosingWordmark } from "./components/footer/wordmark";
 import { HouseRail, type PublicDestination } from "./components/lens/house-rail";
+import { evidenceDate } from "./components/drawn/founding";
+import { RecordAge } from "./components/record-age";
 import styles from "./site.module.css";
 
 export function PublicShell({
@@ -62,8 +64,6 @@ export function SectionHeading({
 }
 
 export function IncidentLedger() {
-  const age = publicIncidentAge();
-
   return (
     <article className={styles.incidentLedger} aria-labelledby="incident-title">
       <header className={styles.incidentHeader}>
@@ -72,7 +72,7 @@ export function IncidentLedger() {
           <h2 id="incident-title">A melt survives the freeze.</h2>
         </div>
         <div className={styles.incidentSource}>
-          <span>Observed {age}</span>
+          <span>Observed <RecordAge observedAt={publicIncident.observedAt} date={evidenceDate.format(new Date(publicIncident.observedAt))} /></span>
           <Digest value={publicIncident.sourceCommit} />
         </div>
       </header>
