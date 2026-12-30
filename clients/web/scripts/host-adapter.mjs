@@ -22,7 +22,7 @@ if (hostPath) {
   while (host.default) host = host.default;
 }
 
-export default {
+const adapter = {
   ...host,
   name: host?.name ?? "seametry-build",
   async onBuildComplete(context) {
@@ -38,3 +38,5 @@ export default {
     await host?.onBuildComplete?.(context);
   },
 };
+
+export default adapter;
