@@ -124,8 +124,11 @@ for (const route of builtRoutes) {
     expect(response.status()).toBe(200);
     expectSharedHeaders(response.headers());
     const policy = response.headers()["content-security-policy"];
-    const hashes = inlineScriptHashes(await response.text());
+    const html = await response.text();
+    const hashes = inlineScriptHashes(html);
     expect(hashes.length).toBeGreaterThan(0);
+    // An age written into a built page stands still until the next deployment.
+    expect(html.match(/\b\d+[smhd] (?:ago|old)\b/g), "ages are counted in the browser (src/app/components/record-age.tsx)").toBeNull();
     expect(directives(policy)["script-src"].sort()).toEqual(["'self'", ...hashes].sort());
     expect(directives(policy)["style-src"]).toEqual(["'self'"]);
     // Every visitor gets the same header, so a nonce here would admit anything.
