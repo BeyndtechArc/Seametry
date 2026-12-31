@@ -146,11 +146,19 @@ for (const address of ["/no-such-page", "/docs/no-such-page", "/app/no-such-page
   });
 }
 
-test("robots.txt lets crawlers read the site, keeps them off the API, and does not name the Admin", async ({ request }) => {
+test("robots.txt lets crawlers read the site and keeps them off the API and the pages rendered per request", async ({ request }) => {
   const response = await request.get("/robots.txt");
   expect(response.status()).toBe(200);
   const rules = (await response.text()).trim().split("\n");
-  expect(rules).toEqual(["User-Agent: *", "Allow: /", "Disallow: /api/", "Disallow: /sign-in"]);
+  expect(rules).toEqual([
+    "User-Agent: *",
+    "Allow: /",
+    "Disallow: /api/",
+    "Disallow: /sign-in",
+    "Disallow: /app",
+    "Disallow: /admin",
+    "Disallow: /unsubscribe",
+  ]);
 });
 
 // A link can move between the two halves without a new document, so the page
